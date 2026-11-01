@@ -32,7 +32,7 @@ export const faqs = [
   {
     category: "Beauty",
     items: [
-      { question: "Are your beauty products authentic?", answer: "Every product is sourced directly from the brand or its authorised distributor and arrives sealed. We share batch numbers on request." },
+      { question: "Are your beauty products authentic?", answer: "We check every product before it is packed, and the product page shows the expiry year when we have it. If a product is a high quality dupe of a well-known item, we say so in its name. Message us on WhatsApp if you want to know more before you order." },
       { question: "Are the products suitable for sensitive skin?", answer: "Each product page lists the ingredients so you can check for anything you react to. If you are not sure, message us before you order." },
       { question: "How do I choose my foundation shade?", answer: "Send us a daylight photo of your jawline on WhatsApp and we will recommend a shade. Wrong shades can be exchanged within 7 days if unopened." },
     ],

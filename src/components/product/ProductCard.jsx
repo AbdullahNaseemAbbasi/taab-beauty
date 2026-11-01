@@ -19,7 +19,7 @@ export default function ProductCard({ product, listName = "product_grid", eager 
 
   return (
     <article className="group relative flex h-full flex-col rounded-2xl border border-line bg-white p-3 transition-shadow hover:shadow-float">
-      <Link to={href} onClick={() => ecommerce.selectItem(product, listName)} className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-tint">
+      <Link to={href} onClick={() => ecommerce.selectItem(product, listName)} className={`relative block aspect-[4/5] overflow-hidden rounded-xl bg-tint ${product.images[1] ? "card-photo-bounce" : ""}`}>
         <img
           {...imageProps(product.images[0], { width: 640, sizes: "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw", alt: product.name, eager })}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -27,7 +27,7 @@ export default function ProductCard({ product, listName = "product_grid", eager 
         {product.images[1] && (
           <img
             {...imageProps(product.images[1], { width: 640, sizes: "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw", alt: "" })}
-            className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+            className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           />
         )}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">

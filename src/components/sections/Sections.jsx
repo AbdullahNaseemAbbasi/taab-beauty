@@ -258,7 +258,7 @@ export function TrustSignals({ compact = false }) {
   const { settings } = useCatalog();
   const percent = settings.payments.advancePercent;
   const items = [
-    { icon: "shield", title: "100% Genuine", text: "Sourced directly, checked and sealed." },
+    { icon: "shield", title: "Quality Checked", text: "Every order is checked before dispatch." },
     { icon: "truck", title: "Nationwide Delivery", text: `${settings.shipping.estimatedDays} anywhere in Pakistan.` },
     percent >= 100
       ? { icon: "cash", title: "Advance Payment", text: "Pay by transfer to confirm your order." }

@@ -12,7 +12,7 @@ import { useCatalog } from "../catalog/CatalogProvider.jsx";
 
 const values = [
   { Icon: SunIcon, tone: "bg-mint", title: "Chosen for life here", text: "Makeup that holds in humidity, chargers that cope with load-shedding and clothes cut for our weather." },
-  { Icon: ShieldIcon, tone: "bg-sky", title: "Genuine, always", text: "Bought from the brand or its authorised distributor. Sealed beauty, boxed appliances, nothing grey-market." },
+  { Icon: ShieldIcon, tone: "bg-sky", title: "Checked, always", text: "Every order is checked before it is packed, and every product page tells you plainly what you are buying." },
   { Icon: LeafIcon, tone: "bg-coral-100", title: "Honest details", text: "Full ingredient lists, real specifications, true sizes and plain warranty terms on every product page." },
   { Icon: ZapIcon, tone: "bg-lavender", title: "Fast, friendly delivery", text: "Same-day dispatch, next-day in Karachi, and a real human on WhatsApp when you need one." },
 ];
@@ -85,7 +85,7 @@ export default function AboutPage() {
       <Section eyebrow="How we choose products" title="Three checks before anything goes on sale." bg="white">
         <ol className="grid gap-6 lg:grid-cols-3">
           {[
-            ["01", "Sourced properly", "We buy from the brand or its authorised distributor, so the warranty is real and the batch codes check out."],
+            ["01", "Chosen with care", "We pick products we would be happy to use ourselves, at prices that make sense."],
             ["02", "Checked before dispatch", "Seals and expiry dates on beauty, a power-on test for appliances, and a stitch-and-size check on clothes."],
             ["03", "Described honestly", "Ingredients, specifications, sizes, what is in the box and what the warranty covers, written in plain words."],
           ].map(([number, title, text]) => (

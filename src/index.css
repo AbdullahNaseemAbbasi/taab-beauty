@@ -162,6 +162,29 @@
     background-position: 600px 0;
   }
 }
+/* A small bounce when a card with a second photo is hovered. */
+@keyframes card-photo-bounce {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-7px) scale(1.025);
+  }
+  60% {
+    transform: translateY(2px) scale(0.99);
+  }
+  80% {
+    transform: translateY(-2px) scale(1.006);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@media (hover: hover) {
+  .group:hover .card-photo-bounce {
+    animation: card-photo-bounce 0.55s ease-out;
+  }
+}
 .skeleton {
   background: linear-gradient(90deg, #eef3f7 25%, #f7fafc 50%, #eef3f7 75%);
   background-size: 1200px 100%;

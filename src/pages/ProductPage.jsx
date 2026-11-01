@@ -182,14 +182,6 @@ export default function ProductPage() {
     },
     product.warranty && { title: "Warranty", content: <p>{product.warranty}</p> },
     {
-      title: "Authenticity",
-      content: isBeauty ? (
-        <p>Sourced directly from {product.brand || "the maker"} or its authorised distributor. Every unit ships sealed with an intact batch code, and we can share the batch certificate on request.</p>
-      ) : (
-        <p>Sourced directly from {product.brand || "the maker"} or its authorised distributor. Every unit is new, checked before dispatch and shipped in its original packaging.</p>
-      ),
-    },
-    {
       title: "Shipping & returns",
       content: (
         <p>
@@ -266,7 +258,7 @@ export default function ProductPage() {
 
           <ul className="mt-7 grid gap-3 rounded-2xl bg-tint p-4 text-[13px] text-navy sm:grid-cols-3">
             <li className="flex items-center gap-2"><TruckIcon className="size-5 shrink-0 text-teal" /> {settings.shipping.estimatedDays}, free over {threshold}</li>
-            <li className="flex items-center gap-2"><ShieldIcon className="size-5 shrink-0 text-teal" /> {product.warranty ? "Genuine, with warranty" : "100% genuine, sealed"}</li>
+            <li className="flex items-center gap-2"><ShieldIcon className="size-5 shrink-0 text-teal" /> {product.warranty ? "Checked, with warranty" : "Checked before dispatch"}</li>
             <li className="flex items-center gap-2"><RefreshIcon className="size-5 shrink-0 text-teal" /> 7-day easy returns</li>
           </ul>
 

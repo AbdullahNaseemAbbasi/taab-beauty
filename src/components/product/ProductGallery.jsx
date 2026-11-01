@@ -9,11 +9,11 @@ export default function ProductGallery({ product }) {
 
   return (
     <div className="lg:sticky lg:top-24">
-      <div className="relative aspect-square overflow-hidden rounded-2xl bg-tint">
+      <div className="relative aspect-square overflow-hidden rounded-2xl border border-line bg-white">
         <img
           key={product.images[active]}
           {...imageProps(product.images[active], { width: 1200, sizes: "(min-width: 1024px) 50vw, 100vw", alt: `${product.name} image ${active + 1}`, eager: true })}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
         />
         <div className="absolute top-4 left-4 flex gap-2">
           {percent > 0 && <Badge tone="coral">-{percent}%</Badge>}
@@ -22,7 +22,7 @@ export default function ProductGallery({ product }) {
         </div>
       </div>
       {product.images.length > 1 && (
-        <div className="mt-3 flex gap-3">
+        <div className="mt-3 flex flex-wrap gap-3">
           {product.images.map((slug, index) => (
             <button
               key={slug}
