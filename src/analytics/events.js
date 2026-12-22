@@ -38,7 +38,10 @@ export const EVENTS = {
   SOCIAL_CLICK: "social_click",
 };
 
-/* Mapping to the vendor-specific standard event names. */
+/*
+ * Mapping to the vendor-specific standard event names. TikTok's order event is "Purchase": its browser
+ * script renames the older "CompletePayment" to that, so the server copy would no longer match it.
+ */
 export const VENDOR_EVENTS = {
   [EVENTS.PAGE_VIEW]: { meta: "PageView", tiktok: "Pageview", ga: "page_view" },
   [EVENTS.VIEW_ITEM]: { meta: "ViewContent", tiktok: "ViewContent", ga: "view_item" },
@@ -48,7 +51,7 @@ export const VENDOR_EVENTS = {
   [EVENTS.ADD_TO_CART]: { meta: "AddToCart", tiktok: "AddToCart", ga: "add_to_cart" },
   [EVENTS.BEGIN_CHECKOUT]: { meta: "InitiateCheckout", tiktok: "InitiateCheckout", ga: "begin_checkout" },
   [EVENTS.ADD_PAYMENT_INFO]: { meta: "AddPaymentInfo", tiktok: "AddPaymentInfo", ga: "add_payment_info" },
-  [EVENTS.PURCHASE]: { meta: "Purchase", tiktok: "CompletePayment", ga: "purchase" },
+  [EVENTS.PURCHASE]: { meta: "Purchase", tiktok: "Purchase", ga: "purchase" },
   [EVENTS.NEWSLETTER_SIGNUP]: { meta: "Lead", tiktok: "SubmitForm", ga: "generate_lead" },
   [EVENTS.CONTACT_FORM_SUBMIT]: { meta: "Contact", tiktok: "Contact", ga: "generate_lead" },
   [EVENTS.WHATSAPP_CLICK]: { meta: "Contact", tiktok: "Contact", ga: "whatsapp_click" },

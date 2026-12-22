@@ -85,6 +85,8 @@ function loadVendors() {
     loadScript("https://connect.facebook.net/en_US/fbevents.js", "meta-pixel");
     /* Page views and events are sent by track() only: no automatic page views on navigation, no automatic button clicks. */
     window.fbq.disablePushState = true;
+    /* Without this Meta's script sends only the first page view and drops the ones for later pages. */
+    window.fbq.allowDuplicatePageViews = true;
     window.fbq("set", "autoConfig", false, analytics.metaPixelId);
     window.fbq("init", analytics.metaPixelId);
   }
