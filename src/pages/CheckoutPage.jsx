@@ -185,7 +185,7 @@ export default function CheckoutPage() {
           </p>
         )}
       </PageHeader>
-      <form onSubmit={submit} noValidate className="wrap grid gap-8 py-8 sm:py-10 lg:grid-cols-[1fr_400px] lg:items-start">
+      <form onSubmit={submit} noValidate className="wrap grid grid-cols-1 gap-8 py-8 sm:py-10 lg:grid-cols-[1fr_400px] lg:items-start">
         <div className="space-y-6 sm:space-y-8">
           {submitError && (
             <p role="alert" className="flex items-start gap-3 rounded-2xl border border-coral/40 bg-coral-50 p-4 text-[14px] text-navy">

@@ -235,7 +235,7 @@ export default function OrderConfirmationPage() {
           </div>
         )}
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
           <div className="space-y-6 sm:space-y-8">
             <TrackingCard order={order} />
             <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
