@@ -125,7 +125,7 @@ export function StoreProvider({ children }) {
       const existing = state.cart.lines.find((line) => lineKey(line.productId, line.variantId) === key);
       const current = existing?.quantity || 0;
       if (!existing && state.cart.lines.length >= MAX_LINES) {
-        toast(`Your bag can hold up to ${MAX_LINES} different items per order.`, { type: "error" });
+        toast(`Your cart can hold up to ${MAX_LINES} different items per order.`, { type: "error" });
         return false;
       }
       if (current >= max) {
@@ -135,7 +135,7 @@ export function StoreProvider({ children }) {
       dispatch({ type: "cart/add", productId: product.id, variantId, quantity, max });
       ecommerce.addToCart(product, Math.min(quantity, max - current)); // what was really added
       /* The open bag already shows the new item, so the toast is only for adds that leave the page as it is. */
-      if (!silent && !openDrawer) toast(`${product.name} added to your bag.`, { action: { label: "View bag", to: "/cart" } });
+      if (!silent && !openDrawer) toast(`${product.name} added to your cart.`, { action: { label: "View cart", to: "/cart" } });
       if (openDrawer) dispatch({ type: "ui/set", patch: { cartOpen: true } });
       return true;
     },

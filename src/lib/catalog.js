@@ -104,6 +104,7 @@ export const defaultFilters = {
   minPrice: null,
   maxPrice: null,
   inStock: false,
+  onSale: false,
   minRating: 0,
 };
 
@@ -117,18 +118,25 @@ export function filterProducts(list, filters = {}) {
     if (f.minPrice != null && product.price < f.minPrice) return false;
     if (f.maxPrice != null && product.price > f.maxPrice) return false;
     if (f.inStock && product.stock <= 0) return false;
+    if (f.onSale && !onSale(product)) return false;
     if (f.minRating && product.rating < f.minRating) return false;
     return true;
   });
 }
 
+const onSale = (product) => product.compareAtPrice > product.price;
+const saving = (product) => (onSale(product) ? 1 - product.price / product.compareAtPrice : 0);
+
+/* `when` hides an option from lists where it would change nothing. */
 export const sortOptions = [
   { id: "featured", label: "Featured" },
-  { id: "bestselling", label: "Best Selling" },
+  { id: "bestselling", label: "Best Selling", when: (product) => product.bestSeller },
   { id: "newest", label: "Newest" },
   { id: "price-asc", label: "Price: Low to High" },
   { id: "price-desc", label: "Price: High to Low" },
-  { id: "rating", label: "Top Rated" },
+  { id: "name", label: "Name: A to Z" },
+  { id: "sale", label: "On Sale", when: onSale },
+  { id: "rating", label: "Top Rated", when: (product) => product.reviewCount > 0 },
 ];
 
 export function sortProducts(list, sort = "featured") {
@@ -138,6 +146,10 @@ export function sortProducts(list, sort = "featured") {
       return copy.sort((a, b) => a.price - b.price);
     case "price-desc":
       return copy.sort((a, b) => b.price - a.price);
+    case "name":
+      return copy.sort((a, b) => a.name.localeCompare(b.name));
+    case "sale":
+      return copy.sort((a, b) => saving(b) - saving(a));
     case "rating":
       return copy.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
     case "newest":

@@ -18,7 +18,7 @@ import { useCatalog } from "../catalog/CatalogProvider.jsx";
 import { fetchProductBySlug } from "../api/catalog.js";
 import { isLive } from "../api/client.js";
 import { site } from "../config/site.js";
-import { formatPrice } from "../lib/format.js";
+import { formatPrice, packLabel } from "../lib/format.js";
 import { img } from "../lib/images.js";
 import { variantStock, relatedProducts, reviewsForProduct } from "../lib/catalog.js";
 import { MAX_LINE_QUANTITY } from "../lib/cart.js";
@@ -134,6 +134,7 @@ export default function ProductPage() {
 
   if (!product) return <NotFoundPage />;
 
+  const pack = packLabel(product.name);
   const needsVariant = product.variants && !variantId;
   const add = (openDrawer = true) => {
     if (needsVariant) {
@@ -210,7 +211,7 @@ export default function ProductPage() {
               {product.brand}
             </Link>
           )}
-          <h1 className="mt-2 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] text-navy sm:text-[38px]">{product.name}</h1>
+          <h1 className="mt-2 font-display text-[24px] font-extrabold leading-[1.15] tracking-[-0.02em] text-navy sm:text-[32px]">{product.name}</h1>
           {product.reviewCount > 0 && (
             <a href="#reviews" className="mt-3 inline-flex">
               <RatingStars rating={product.rating} count={product.reviewCount} showValue size="size-4" />
@@ -218,11 +219,11 @@ export default function ProductPage() {
           )}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Price price={product.price} compareAtPrice={product.compareAtPrice} size="lg" />
+            {pack && <span className="text-[14px] text-ink">for {pack}</span>}
             <StockStatus stock={stock} />
           </div>
-          <p className="mt-5 text-[16px] leading-[1.7] text-ink">{product.description}</p>
 
-          <div className="mt-6 space-y-5">
+          <div className="mt-5 space-y-5">
             <VariantSelector product={product} value={variantId} onChange={setVariantId} />
             {stock <= 0 && <StockAlertForm product={product} variant={product.variants?.options.find((option) => option.id === variantId) || null} />}
             {stock > 0 && (
@@ -238,7 +239,7 @@ export default function ProductPage() {
             <div className="flex flex-wrap items-center gap-3">
               <QuantityStepper value={quantity} min={1} max={Math.max(Math.min(stock, MAX_LINE_QUANTITY), 1)} onChange={setQuantity} />
               <Button variant="navy" onClick={() => add(true)} disabled={stock <= 0} className="flex-1 sm:min-w-[200px] sm:flex-none">
-                {stock <= 0 ? "Sold out" : "Add to bag"}
+                {stock <= 0 ? "Sold out" : "Add to Cart"}
               </Button>
               <Button onClick={buyNow} disabled={stock <= 0} className="w-full sm:w-auto sm:min-w-[160px]">
                 Buy now
@@ -268,7 +269,9 @@ export default function ProductPage() {
             </div>
           </div>
 
-          <ul className="mt-7 grid gap-3 rounded-2xl bg-tint p-4 text-[13px] text-navy sm:grid-cols-3">
+          <p className="mt-6 text-[16px] leading-[1.7] text-ink">{product.description}</p>
+
+          <ul className="mt-6 grid gap-3 rounded-2xl bg-tint p-4 text-[13px] text-navy sm:grid-cols-3">
             <li className="flex items-center gap-2"><TruckIcon className="size-5 shrink-0 text-teal" /> {settings.shipping.estimatedDays}, free over {threshold}</li>
             <li className="flex items-center gap-2"><ShieldIcon className="size-5 shrink-0 text-teal" /> {product.warranty ? "Checked, with warranty" : "Checked before dispatch"}</li>
             <li className="flex items-center gap-2"><RefreshIcon className="size-5 shrink-0 text-teal" /> 7-day easy returns</li>
@@ -301,7 +304,7 @@ export default function ProductPage() {
           <p className="font-display text-[16px] font-extrabold text-navy">{formatPrice(product.price * quantity)}</p>
         </div>
         <Button variant="navy" size="sm" onClick={() => add(true)} disabled={stock <= 0}>
-          {stock <= 0 ? "Sold out" : "Add to bag"}
+          {stock <= 0 ? "Sold out" : "Add to Cart"}
         </Button>
       </div>
       <div className="h-[calc(5rem_+_var(--host-badge))] lg:hidden" aria-hidden="true" />

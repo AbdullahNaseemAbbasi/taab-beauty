@@ -30,7 +30,7 @@ export default function HomePage() {
   const stocked = departments.filter((department) => products.some((product) => departmentOf(product) === department.id));
   const hasBestSellers = products.some((product) => product.bestSeller);
   const hasNewArrivals = products.some((product) => product.newArrival);
-  const showBrands = brands.some((brand) => brand.featured && products.some((product) => product.brand === brand.name));
+  const showBrands = brands.some((brand) => products.some((product) => product.brand === brand.name));
   const whatsapp = whatsappLink(`Hi ${site.name}, I am looking for something. Can you help?`);
 
   /* The first slide introduces the store; then every department gets its own slide. */
@@ -67,6 +67,7 @@ export default function HomePage() {
   const pick = (list, sort, limit) => interleaveBy(sortProducts(list, sort), departmentOf, order).slice(0, limit);
   const bestSellers = pick(products.filter((product) => product.bestSeller), "rating", 12);
   const newArrivals = pick(products.filter((product) => product.newArrival), "newest", 8);
+  const offers = pick(products.filter((product) => product.compareAtPrice > product.price), "sale", 8);
   const featured = pick(products.filter((product) => product.featured), "featured", 8);
 
   return (
@@ -104,19 +105,25 @@ export default function HomePage() {
       )}
 
       {newArrivals.length > 0 && (
-        <Section eyebrow="New arrivals" title="Just added." action={{ label: "See all new arrivals", to: "/new-arrivals" }} align="left" bg="tint">
+        <Section eyebrow="New arrivals" title="Just added." action={{ label: "View all new arrivals", to: "/new-arrivals" }} align="left" bg="tint">
           <ProductGrid products={newArrivals} listName="home_new_arrivals" />
         </Section>
       )}
 
       {featured.length > 0 && (
-        <Section eyebrow="Featured products" title="Picked for you." action={{ label: "Shop all products", to: "/shop" }} align="left" bg="white">
+        <Section eyebrow="Featured products" title="Picked for you." action={{ label: "View all products", to: "/shop" }} align="left" bg="white">
           <ProductGrid products={featured} listName="home_featured" />
         </Section>
       )}
 
+      {offers.length > 0 && (
+        <Section eyebrow="Special offers" title="Reduced prices." action={{ label: "View all offers", to: "/shop?sale=1&sort=sale" }} align="left" bg="tint">
+          <ProductGrid products={offers} listName="home_offers" />
+        </Section>
+      )}
+
       {products.length > 0 && (
-        <Section eyebrow="Shop by category" title="Everything we carry, at a glance." subtitle="Tap a category to see all of it." bg="tint">
+        <Section eyebrow="Shop by category" title="Everything we carry, at a glance." subtitle="Tap a category to see all of it." bg="white">
           <CategoryCollage />
         </Section>
       )}
@@ -127,24 +134,14 @@ export default function HomePage() {
         </Section>
       )}
 
-      {stocked.map((department, index) => {
-        const own = products.filter((product) => departmentOf(product) === department.id);
-        const picks = interleaveBy(sortProducts(own, "featured"), (product) => product.category).slice(0, 10);
-        return (
-          <Section key={department.id} eyebrow={department.name} title={department.tagline || department.name} action={{ label: `All ${department.name}`, to: department.path }} align="left" bg={index % 2 === 0 ? "tint" : "white"}>
-            <ProductCarousel products={picks} listName={`home_${department.id}`} />
-          </Section>
-        );
-      })}
-
       {recent.length > 0 && (
         <Section eyebrow="Still thinking about this?" title="Recently viewed." bg="tint" align="left">
-          <ProductCarousel products={recent} listName="home_recently_viewed" />
+          <ProductCarousel products={recent.slice(0, 8)} listName="home_recently_viewed" />
         </Section>
       )}
 
       {showBrands && (
-        <Section eyebrow="Featured brands" title="Curated lines, one checkout." subtitle="The brands we carry." bg="tint">
+        <Section eyebrow="Shop by brand" title="Find your favourite brand." bg="tint">
           <BrandStrip />
         </Section>
       )}

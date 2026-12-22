@@ -48,7 +48,7 @@ export default function Header() {
           <IconButton label="Open menu" onClick={() => setUI({ menuOpen: true })}>
             <MenuIcon className="size-6" />
           </IconButton>
-          {/* On phones WhatsApp sits here instead of floating over the Add to bag buttons. */}
+          {/* On phones WhatsApp sits here instead of floating over the Add to Cart buttons. */}
           {whatsapp && (
             <a href={whatsapp} target="_blank" rel="noreferrer" onClick={() => ecommerce.whatsapp("header")} aria-label="Chat with us on WhatsApp" title="WhatsApp" className="-ml-1 grid size-11 place-items-center rounded-full text-[#1faa54] hover:bg-tint">
               <WhatsAppIcon className="size-6" />
@@ -88,7 +88,7 @@ export default function Header() {
             <HeartIcon className="size-[22px]" />
             {wishlist.length > 0 && <span className="absolute -top-0.5 -right-0.5 grid min-w-5 place-items-center rounded-full bg-coral px-1 text-[11px] font-bold text-white">{wishlist.length}</span>}
           </Link>
-          <IconButton label="Your bag" badge={cart.totals.itemCount} onClick={() => setUI({ cartOpen: true })}>
+          <IconButton label="Your cart" badge={cart.totals.itemCount} onClick={() => setUI({ cartOpen: true })}>
             <BagIcon className="size-[22px]" />
           </IconButton>
         </div>

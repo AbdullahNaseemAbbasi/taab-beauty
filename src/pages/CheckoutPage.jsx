@@ -230,7 +230,7 @@ export default function CheckoutPage() {
       <>
         <PageHeader title="Checkout" />
         <section className="wrap py-10">
-          <EmptyState icon={BagIcon} title="Nothing to check out yet" text="Your bag is empty. Add a product and come back." action={{ label: "Shop now", to: "/shop" }} />
+          <EmptyState icon={BagIcon} title="Nothing to check out yet" text="Your cart is empty. Add a product and come back." action={{ label: "Shop now", to: "/shop" }} />
         </section>
       </>
     );

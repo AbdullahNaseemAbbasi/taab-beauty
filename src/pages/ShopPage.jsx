@@ -20,7 +20,7 @@ import { track } from "../analytics/tracking.js";
 import { EVENTS } from "../analytics/events.js";
 
 const listParam = (value) => (value ? value.split(",").filter(Boolean) : []);
-const noFilters = { category: null, subcategories: [], brands: [], concerns: [], minPrice: null, maxPrice: null, inStock: false, minRating: 0 };
+const noFilters = { category: null, subcategories: [], brands: [], concerns: [], minPrice: null, maxPrice: null, inStock: false, onSale: false, minRating: 0 };
 
 function filtersFromParams(params) {
   return {
@@ -31,11 +31,12 @@ function filtersFromParams(params) {
     minPrice: params.get("min") ? Number(params.get("min")) : null,
     maxPrice: params.get("max") ? Number(params.get("max")) : null,
     inStock: params.get("stock") === "1",
+    onSale: params.get("sale") === "1",
     minRating: params.get("rating") ? Number(params.get("rating")) : 0,
   };
 }
 
-function paramsFromFilters(filters, sort) {
+function paramsFromFilters(filters, sort, defaultSort) {
   const next = {};
   if (filters.category) next.category = filters.category;
   if (filters.subcategories?.length) next.sub = filters.subcategories.join(",");
@@ -44,8 +45,9 @@ function paramsFromFilters(filters, sort) {
   if (filters.minPrice != null) next.min = String(filters.minPrice);
   if (filters.maxPrice != null) next.max = String(filters.maxPrice);
   if (filters.inStock) next.stock = "1";
+  if (filters.onSale) next.sale = "1";
   if (filters.minRating) next.rating = String(filters.minRating);
-  if (sort && sort !== "featured") next.sort = sort;
+  if (sort && sort !== defaultSort) next.sort = sort;
   return next;
 }
 
@@ -62,6 +64,7 @@ function activeFilters(filters, { categoryBySlug, concerns }) {
     chips.push([label, { ...filters, minPrice: null, maxPrice: null }]);
   }
   if (filters.inStock) chips.push(["In stock", { ...filters, inStock: false }]);
+  if (filters.onSale) chips.push(["On sale", { ...filters, onSale: false }]);
   if (filters.minRating) chips.push([`Rated ${filters.minRating} and up`, { ...filters, minRating: 0 }]);
   return chips;
 }
@@ -76,7 +79,10 @@ function resolveView({ mode, short, collection, params, catalog }) {
   if (mode === "all") return { all: true, list: products, name: "All Products", description: "Everything we carry, in one place.", seo: "Everything we carry, across every department, in one place.", path: "/shop", crumbs: [] };
   if (mode === "collection") {
     const found = collections[collection];
-    return found ? { list: products.filter(found.filter), name: found.name, description: found.description, seo: found.description, path: `/${found.slug}`, crumbs: [{ label: found.name, to: `/${found.slug}` }] } : null;
+    const list = products.filter(found ? found.filter : () => false);
+    /* With nothing added lately, New In still opens on the latest products instead of an empty page. */
+    if (!list.length && collection === "new-arrivals") list.push(...sortProducts(products, "newest").slice(0, 24));
+    return found ? { list, defaultSort: collection === "new-arrivals" ? "newest" : undefined, name: found.name, description: found.description, seo: found.description, path: `/${found.slug}`, crumbs: [{ label: found.name, to: `/${found.slug}` }] } : null;
   }
 
   const department = mode === "department" ? departmentById[params.department] : null;
@@ -112,7 +118,8 @@ export default function ShopPage({ mode = "all", short, collection }) {
   const { products } = catalog;
 
   const view = useMemo(() => resolveView({ mode, short, collection, params, catalog }), [mode, short, collection, params.child, params.department, params.category, catalog]);
-  const sort = search.get("sort") || "featured";
+  const defaultSort = view?.defaultSort || "featured";
+  const sort = search.get("sort") || defaultSort;
   const filters = filtersFromParams(search);
   const filterKey = JSON.stringify(filters);
   const base = view?.list || [];
@@ -138,7 +145,7 @@ export default function ShopPage({ mode = "all", short, collection }) {
 
   /* Replaces the history entry, so Back leaves the category instead of undoing filters one by one. */
   const apply = (nextFilters, nextSort) => {
-    setSearch(paramsFromFilters(nextFilters, nextSort), { replace: true });
+    setSearch(paramsFromFilters(nextFilters, nextSort, defaultSort), { replace: true });
     /* The list starts again from its first batch: bring its start back into view if it was scrolled past. */
     const top = listTop.current?.getBoundingClientRect().top ?? 0;
     if (top < 0) window.scrollBy({ top: top - 90, behavior: "instant" });
@@ -193,7 +200,7 @@ export default function ShopPage({ mode = "all", short, collection }) {
                 <label className="flex items-center gap-2 text-[14px] text-ink">
                   <span className="hidden sm:inline">Sort by</span>
                   <Select value={sort} onChange={(event) => apply(filters, event.target.value)} aria-label="Sort products" className="h-11 w-38 py-0 max-[359px]:pr-7 max-[359px]:pl-3 max-[359px]:text-[13px] sm:w-48">
-                    {sortOptions.map((option) => (
+                    {sortOptions.filter((option) => !option.when || option.id === sort || base.some(option.when)).map((option) => (
                       <option key={option.id} value={option.id}>
                         {option.label}
                       </option>

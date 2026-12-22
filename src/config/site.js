@@ -61,6 +61,9 @@ export const site = {
     ],
   },
 
+  /* A product counts as new for this many days after it was added. */
+  newArrivalDays: 30,
+
   /* The live build uses the store's own pixels; local development sends nothing unless an ID is set in .env. */
   analytics: {
     metaPixelId: env.VITE_META_PIXEL_ID || (env.PROD ? META_PIXEL_ID : ""),

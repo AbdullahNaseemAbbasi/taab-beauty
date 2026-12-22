@@ -33,7 +33,7 @@ export default function ProductGallery({ product }) {
               aria-pressed={index === active}
               className={`size-20 overflow-hidden rounded-xl border-2 transition-colors ${index === active ? "border-navy" : "border-transparent hover:border-line"}`}
             >
-              <img {...imageProps(slug, { width: 200, sizes: "80px", alt: "" })} className="h-full w-full object-cover" />
+              <img {...imageProps(slug, { width: 200, sizes: "80px", alt: "" })} className="h-full w-full bg-white object-contain" />
             </button>
           ))}
         </div>

@@ -109,6 +109,7 @@ export default function FilterSidebar({ baseProducts, filters, onChange, showTyp
 
       <Group title="More">
         <Checkbox label="In stock only" checked={filters.inStock || false} onChange={() => onChange({ ...filters, inStock: !filters.inStock })} />
+        {baseProducts.some((product) => product.compareAtPrice > product.price) && <Checkbox label="On sale" checked={filters.onSale || false} onChange={() => onChange({ ...filters, onSale: !filters.onSale })} />}
         {baseProducts.some((product) => product.rating >= 4.5) && <Checkbox label="Rated 4.5 and up" checked={filters.minRating === 4.5} onChange={() => onChange({ ...filters, minRating: filters.minRating === 4.5 ? 0 : 4.5 })} />}
       </Group>
     </div>

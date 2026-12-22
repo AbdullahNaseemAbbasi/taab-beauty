@@ -9,9 +9,8 @@ import { useMemo } from "react";
 import { track } from "./tracking.js";
 import { EVENTS } from "./events.js";
 
-export const experiments = {
-  productCardCta: { variants: ["A", "B"], description: "Product card button label" },
-};
+/* None running. Example: productCardCta: { variants: ["A", "B"], description: "Product card button label" } */
+export const experiments = {};
 
 const STORAGE_KEY = "naz:experiments";
 const exposed = new Set();

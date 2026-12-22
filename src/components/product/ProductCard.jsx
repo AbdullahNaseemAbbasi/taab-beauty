@@ -3,14 +3,13 @@ import RatingStars from "../ui/RatingStars.jsx";
 import { Badge, Price } from "../ui/Typography.jsx";
 import { HeartIcon, CompareIcon } from "../ui/Icons.jsx";
 import { imageProps } from "../../lib/images.js";
-import { discountPercent } from "../../lib/format.js";
+import { discountPercent, packLabel } from "../../lib/format.js";
 import { useStore } from "../../store/StoreProvider.jsx";
 import { ecommerce } from "../../analytics/ecommerce.js";
-import { useVariant } from "../../analytics/experiments.js";
 
 export default function ProductCard({ product, listName = "product_grid", eager = false }) {
   const { addToCart, isWishlisted, toggleWishlist, isCompared, toggleCompare } = useStore();
-  const ctaVariant = useVariant("productCardCta");
+  const pack = packLabel(product.name);
   const percent = discountPercent(product.price, product.compareAtPrice);
   const soldOut = product.stock <= 0;
   const wishlisted = isWishlisted(product.id);
@@ -70,6 +69,7 @@ export default function ProductCard({ product, listName = "product_grid", eager 
         </h3>
         {product.reviewCount > 0 && <RatingStars rating={product.rating} count={product.reviewCount} size="size-3.5" className="mt-2" />}
         <Price price={product.price} compareAtPrice={product.compareAtPrice} size="sm" className="mt-1.5" />
+        {pack && <span className="mt-0.5 text-[12px] text-ink">Price for {pack}</span>}
         {product.variants && <span className="mt-1 text-[12px] text-ink">{product.variants.options.length} {product.variants.label.toLowerCase()} options</span>}
         <div className="mt-auto pt-3">
           {soldOut ? (
@@ -82,7 +82,7 @@ export default function ProductCard({ product, listName = "product_grid", eager 
             </Link>
           ) : (
             <button type="button" onClick={() => addToCart(product)} className="h-11 w-full rounded-full bg-navy text-[14px] font-semibold text-white hover:bg-navy-800">
-              {ctaVariant === "B" ? "Add to my bag" : "Add to bag"}
+              Add to Cart
             </button>
           )}
         </div>

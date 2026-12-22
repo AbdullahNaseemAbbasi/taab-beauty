@@ -16,7 +16,7 @@ import { ecommerce } from "../analytics/ecommerce.js";
 export default function CartPage() {
   const { cart, clearCart, applyCoupon, revalidateCoupon } = useStore();
   const { products, settings } = useCatalog();
-  useSeo({ title: "Your Bag", path: "/cart", noindex: true });
+  useSeo({ title: "Your Cart", path: "/cart", noindex: true });
 
   useEffect(() => {
     if (cart.lines.length) ecommerce.viewCart(cart.lines);
@@ -30,10 +30,10 @@ export default function CartPage() {
 
   return (
     <>
-      <PageHeader title={`Your Bag (${cart.totals.itemCount})`} description={`Review your items and head to checkout.${settings.payments.advancePercent <= 0 ? " Cash on Delivery available." : ""}`} />
+      <PageHeader title={`Your Cart (${cart.totals.itemCount})`} description={`Review your items and head to checkout.${settings.payments.advancePercent <= 0 ? " Cash on Delivery available." : ""}`} />
       <section className="wrap py-8 sm:py-10">
         {cart.lines.length === 0 ? (
-          <EmptyState icon={BagIcon} title="Your bag is empty" text="Browse the store or pick up where you left off." action={{ label: "Shop all products", to: "/shop" }} secondary={{ label: "View wishlist", to: "/wishlist" }} />
+          <EmptyState icon={BagIcon} title="Your cart is empty" text="Browse the store or pick up where you left off." action={{ label: "Shop all products", to: "/shop" }} secondary={{ label: "View wishlist", to: "/wishlist" }} />
         ) : (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
             <div>
@@ -48,7 +48,7 @@ export default function CartPage() {
                   Continue shopping
                 </Button>
                 <button type="button" onClick={clearCart} className="text-[13px] font-semibold text-ink-light hover:text-danger">
-                  Clear bag
+                  Clear cart
                 </button>
               </div>
             </div>

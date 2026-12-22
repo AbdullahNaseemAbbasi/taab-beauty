@@ -16,7 +16,7 @@ export default function WishlistPage() {
 
   function addAll() {
     addable.forEach((product) => addToCart(product, { openDrawer: false, silent: true }));
-    toast(`${addable.length} item${addable.length === 1 ? "" : "s"} added to your bag.`, { action: { label: "View bag", to: "/cart" } });
+    toast(`${addable.length} item${addable.length === 1 ? "" : "s"} added to your cart.`, { action: { label: "View cart", to: "/cart" } });
   }
 
   return (
@@ -24,7 +24,7 @@ export default function WishlistPage() {
       <PageHeader title={`Wishlist (${items.length})`} description="Saved on this device, so it stays here when you come back on the same phone or browser.">
         {addable.length > 0 && (
           <Button variant="navy" size="sm" onClick={addAll} className="mt-4">
-            Add {addable.length} available item{addable.length === 1 ? "" : "s"} to bag
+            Add {addable.length} available item{addable.length === 1 ? "" : "s"} to cart
           </Button>
         )}
       </PageHeader>

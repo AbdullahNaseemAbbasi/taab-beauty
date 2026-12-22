@@ -18,6 +18,9 @@ function buildSettings(shipping = {}) {
   };
 }
 
+/* The "New arrival" tick in the admin stops counting once the product has been in the store for a while. */
+const isRecent = (createdAt) => Boolean(createdAt) && Date.now() - Date.parse(createdAt) < site.newArrivalDays * 86400000;
+
 export function mapProduct(row) {
   return {
     id: row.id,
@@ -45,7 +48,7 @@ export function mapProduct(row) {
     warranty: row.warranty || "",
     featured: row.featured,
     bestSeller: row.best_seller,
-    newArrival: row.new_arrival,
+    newArrival: Boolean(row.new_arrival) && isRecent(row.created_at),
     createdAt: row.created_at || null,
   };
 }

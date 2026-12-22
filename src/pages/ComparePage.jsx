@@ -81,7 +81,7 @@ export default function ComparePage() {
                         </Button>
                       ) : (
                         <Button variant="navy" size="sm" className="w-full" disabled={product.stock <= 0} onClick={() => addToCart(product)}>
-                          Add to bag
+                          Add to Cart
                         </Button>
                       )}
                     </td>

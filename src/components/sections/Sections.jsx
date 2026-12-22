@@ -5,7 +5,7 @@ import RatingStars from "../ui/RatingStars.jsx";
 import { SectionHeading } from "../ui/Typography.jsx";
 import { trustIcons, InstagramIcon, ArrowIcon, ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from "../ui/Icons.jsx";
 import { imageProps } from "../../lib/images.js";
-import { sortProducts } from "../../lib/catalog.js";
+import { facetCounts, sortProducts } from "../../lib/catalog.js";
 import { site } from "../../config/site.js";
 import { useCatalog } from "../../catalog/CatalogProvider.jsx";
 import { track } from "../../analytics/tracking.js";
@@ -268,16 +268,16 @@ export function TrustSignals({ compact = false }) {
     { icon: "refresh", title: "7-Day Returns", text: "Unused items in original packaging." },
   ];
   return (
-    <ul className={`grid gap-3 sm:gap-4 ${compact ? "grid-cols-2" : "grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-4"}`}>
+    <ul className={`grid gap-3 sm:gap-4 ${compact ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4"}`}>
       {items.map((item) => {
         const Icon = trustIcons[item.icon];
         return (
-          <li key={item.icon} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mint text-navy">
+          <li key={item.icon} className="flex items-center gap-2 rounded-2xl border border-line bg-white p-3 sm:gap-3 sm:p-4">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-mint text-navy sm:size-11">
               <Icon className="size-5" />
             </span>
             <span>
-              <span className="block text-[14px] font-bold text-navy">{item.title}</span>
+              <span className="block text-[13px] font-bold leading-tight text-navy sm:text-[14px]">{item.title}</span>
               {!compact && <span className="hidden text-[12px] text-ink sm:block">{item.text}</span>}
             </span>
           </li>
@@ -306,14 +306,14 @@ export function CategoryCollage() {
     .filter((tile) => tile.count > 0 && tile.photos.length > 0);
 
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5">
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
       {tiles.map(({ path, name, department, count, photos }) => (
         <li key={path}>
           <Link to={path} className="group block h-full overflow-hidden rounded-2xl border border-line bg-white transition-shadow hover:shadow-float">
-            <span className={`grid aspect-[4/3] gap-0.5 bg-line ${photos.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+            <span className={`grid aspect-[2/1] gap-0.5 bg-line ${photos.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
               {photos.map((photo) => (
-                <span key={photo} className="overflow-hidden bg-tint">
-                  <img {...imageProps(photo, { width: 480, sizes: "(min-width: 1024px) 12vw, 25vw", alt: "" })} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <span key={photo} className="overflow-hidden bg-white">
+                  <img {...imageProps(photo, { width: 480, sizes: "(min-width: 1024px) 12vw, 25vw", alt: "" })} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105" />
                 </span>
               ))}
             </span>
@@ -358,20 +358,30 @@ export function DepartmentGrid() {
   );
 }
 
-/* ---------- Brands ---------- */
+/* ---------- Brands with the most products first; the rest open on request ---------- */
+const BRANDS_SHOWN = 12;
 export function BrandStrip() {
   const { brands, products } = useCatalog();
-  const stocked = new Set(products.map((product) => product.brand));
+  const [all, setAll] = useState(false);
+  const counts = facetCounts(products, "brand");
+  const stocked = brands.filter((brand) => counts[brand.name]).sort((a, b) => counts[b.name] - counts[a.name] || a.name.localeCompare(b.name));
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {brands.filter((brand) => brand.featured && stocked.has(brand.name)).map((brand) => (
-        <Link key={brand.id} to={`/shop?brand=${encodeURIComponent(brand.name)}`} className="group rounded-2xl border border-line bg-white p-5 transition-shadow hover:shadow-float">
-          <span className="block font-display text-[20px] font-extrabold tracking-wide text-navy group-hover:text-coral">{brand.name}</span>
-          <span className="mt-1 block text-[13px] font-semibold text-teal">{brand.tagline}</span>
-          <span className="mt-2 block text-[13px] leading-[1.6] text-ink">{brand.description}</span>
-        </Link>
-      ))}
-    </div>
+    <>
+      <ul className="flex flex-wrap justify-center gap-2 sm:gap-3">
+        {(all ? stocked : stocked.slice(0, BRANDS_SHOWN)).map((brand) => (
+          <li key={brand.id}>
+            <Link to={`/shop?brand=${encodeURIComponent(brand.name)}`} className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-white px-4 text-[14px] font-semibold text-navy hover:border-navy">
+              {brand.name} <span className="text-[12px] font-normal text-ink">{counts[brand.name]}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {stocked.length > BRANDS_SHOWN && (
+        <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="mx-auto mt-4 block min-h-11 px-4 text-[14px] font-semibold text-teal hover:underline">
+          {all ? "Show fewer brands" : `Show all ${stocked.length} brands`}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -445,10 +455,10 @@ export function InstagramFeed() {
 export function Section({ eyebrow, title, subtitle, action, align, bg = "white", children, id, className = "" }) {
   const bgClass = { white: "bg-white", tint: "bg-tint", navy: "bg-navy text-white" }[bg];
   return (
-    <section id={id} className={`${bgClass} py-14 lg:py-20 ${className}`}>
+    <section id={id} className={`${bgClass} py-9 lg:py-14 ${className}`}>
       <div className="wrap">
         {title && <SectionHeading eyebrow={eyebrow} title={title} subtitle={subtitle} action={action} align={align} light={bg === "navy"} />}
-        <div className={title ? "mt-10" : ""}>{children}</div>
+        <div className={title ? "mt-6 lg:mt-8" : ""}>{children}</div>
       </div>
     </section>
   );

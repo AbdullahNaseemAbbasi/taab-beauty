@@ -18,10 +18,10 @@ export default function CartDrawer() {
   };
 
   return (
-    <Overlay open={ui.cartOpen} onClose={close} side="right" title={`Your Bag (${cart.totals.itemCount})`}>
+    <Overlay open={ui.cartOpen} onClose={close} side="right" title={`Your Cart (${cart.totals.itemCount})`}>
       {cart.lines.length === 0 ? (
         <div className="flex flex-1 items-center p-5">
-          <EmptyState icon={BagIcon} title="Your bag is empty" text="Add a few favourites and they will show up here." action={{ label: "Shop all products", to: "/shop" }} className="w-full" />
+          <EmptyState icon={BagIcon} title="Your cart is empty" text="Add a few favourites and they will show up here." action={{ label: "Shop all products", to: "/shop" }} className="w-full" />
         </div>
       ) : (
         <>
@@ -44,7 +44,7 @@ export default function CartDrawer() {
                 Checkout
               </Button>
               <Button variant="ghost" onClick={() => go("/cart")}>
-                View bag
+                View cart
               </Button>
             </div>
           </div>
