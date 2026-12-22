@@ -83,7 +83,8 @@ function initialMethods(saved = []) {
 
 function PaymentsForm({ initial, onSaved, locked }) {
   const { busy, save, toast } = useSave("payments", onSaved);
-  const [percent, setPercent] = useState(initial?.advance_percent ?? 50);
+  const [cod, setCod] = useState(initial?.cod_enabled === true);
+  const [percent, setPercent] = useState(initial?.advance_percent || 50);
   const [holdHours, setHoldHours] = useState(initial?.hold_hours ?? 48);
   const [methods, setMethods] = useState(() => initialMethods(initial?.methods || []));
   const setMethod = (id, patch) => setMethods(methods.map((method) => (method.id === id ? { ...method, ...patch } : method)));
@@ -93,35 +94,39 @@ function PaymentsForm({ initial, onSaved, locked }) {
 
   function submit(event) {
     event.preventDefault();
-    if (!(Number(percent) >= 1 && Number(percent) <= 100)) return toast("The advance must be between 1 and 100 percent.", { type: "error" });
+    if (!cod && !(Number(percent) >= 1 && Number(percent) <= 100)) return toast("The advance must be between 1 and 100 percent.", { type: "error" });
     const hours = Math.round(Number(holdHours));
     if (!(hours >= 12 && hours <= 168)) return toast("Unpaid orders can wait between 12 and 168 hours (7 days).", { type: "error" });
     const missing = methods.find((method) => method.enabled && !method.account_number.trim());
     if (missing) return toast(`Add the account number for ${missing.label}, or switch it off.`, { type: "error" });
-    if (!usable.length) return toast("Keep at least one payment method on, otherwise customers cannot check out.", { type: "error" });
-    save({ ...initial, advance_percent: value, hold_hours: hours, methods: methods.map((method) => ({ ...method, bank: method.bank.trim(), account_title: method.account_title.trim(), account_number: method.account_number.trim() })) }, "Payment settings saved.");
+    if (!cod && !usable.length) return toast("Keep at least one payment method on, otherwise customers cannot check out.", { type: "error" });
+    save({ ...initial, cod_enabled: cod, advance_percent: cod ? 0 : value, hold_hours: hours, methods: methods.map((method) => ({ ...method, bank: method.bank.trim(), account_title: method.account_title.trim(), account_number: method.account_number.trim() })) }, "Payment settings saved.");
   }
 
   return (
-    <Card title="Payment: advance and accounts">
+    <Card title="Payment: cash on delivery and accounts">
       {locked && <OwnerOnly />}
       <form onSubmit={submit}>
         <fieldset disabled={locked} className="grid gap-5 disabled:opacity-80">
-          <div className="grid gap-4 sm:grid-cols-[200px_1fr] sm:items-end">
+          <div className="rounded-2xl border border-line bg-tint p-4">
+            <Checkbox label={<span className="font-semibold">Cash on Delivery</span>} checked={cod} onChange={() => setCod(!cod)} />
+            <p className="mt-2 text-[13px] text-ink">{cod ? "Customers pay the courier when the order arrives. Nothing is due in advance; the online accounts below are optional for them." : "Off: customers must pay the advance below before an order is confirmed."}</p>
+          </div>
+          {!cod && <div className="grid gap-4 sm:grid-cols-[200px_1fr] sm:items-end">
             <Field label="Advance to confirm an order (%)" hint="100 = full payment in advance.">
               <Input type="number" min="1" max="100" value={percent} onChange={(event) => setPercent(event.target.value)} />
             </Field>
             <p className="rounded-xl bg-tint px-4 py-3 text-[13px] text-navy">
-              On a {formatPrice(example)} order the customer pays <strong>{formatPrice(Math.ceil((example * value) / 100))}</strong> now and <strong>{formatPrice(example - Math.ceil((example * value) / 100))}</strong> on delivery. There is no cash on delivery for the full amount.
+              On a {formatPrice(example)} order the customer pays <strong>{formatPrice(Math.ceil((example * value) / 100))}</strong> now and <strong>{formatPrice(example - Math.ceil((example * value) / 100))}</strong> on delivery.
             </p>
             <Field label="Unpaid orders auto-cancel after (hours)" hint="12 to 168. The stock goes back on sale.">
               <Input type="number" min="12" max="168" value={holdHours} onChange={(event) => setHoldHours(event.target.value)} />
             </Field>
             <p className="px-1 text-[13px] text-ink">An order whose advance has not been recorded within this time is cancelled automatically, and the customer sees that on the tracking page.</p>
-          </div>
+          </div>}
 
           <div className="space-y-4">
-            <p className="text-[13px] font-semibold text-ink-mid">Where customers send the advance</p>
+            <p className="text-[13px] font-semibold text-ink-mid">{cod ? "Online payment accounts (optional for customers)" : "Where customers send the advance"}</p>
             {methods.map((method) => (
               <div key={method.id} className={`rounded-2xl border p-4 ${method.enabled ? "border-line" : "border-dashed border-line bg-tint/60"}`}>
                 <Checkbox label={<span className="font-semibold">{method.label}</span>} checked={method.enabled} onChange={() => setMethod(method.id, { enabled: !method.enabled })} />
@@ -184,7 +189,7 @@ function StoreDetailsForm({ initial, onSaved }) {
           <Field key={field} label={label}><Input value={form[field]} onChange={set(field)} placeholder={placeholder} /></Field>
         ))}
         <Field label="Address" className="sm:col-span-2"><Input value={form.address} onChange={set("address")} /></Field>
-        <Field label="Announcement bar" hint="Leave empty to show the delivery and advance terms automatically." className="sm:col-span-2">
+        <Field label="Announcement bar" hint="Leave empty to show the delivery and payment terms automatically." className="sm:col-span-2">
           <Textarea rows={2} value={form.announcement} onChange={set("announcement")} placeholder="e.g. Eid sale: 15% off everything until Sunday." />
         </Field>
         <p className="text-[12px] text-ink-light sm:col-span-2">Empty fields are hidden on the site. Social icons appear in the footer only when a link is filled in.</p>

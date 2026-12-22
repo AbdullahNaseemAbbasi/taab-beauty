@@ -1,35 +1,99 @@
 /* Search, filter, sort and recommendation helpers. All functions take the data they operate on. */
 
+import { categoryWords } from "./shopNav.js";
+
 const tokenize = (text) =>
   String(text || "")
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
-function haystack(product) {
-  return [product.name, product.brand, product.category, product.subcategory, product.description, ...(product.tags || []), ...(product.concerns || [])]
-    .join(" ")
-    .toLowerCase();
+/* Roman Urdu words and common spellings → the word used in the catalogue. */
+const SAME_WORD = Object.fromEntries(
+  Object.entries({
+    fabric: "kapra kapre kapray kapde kapda",
+    suit: "suits jora joray jore",
+    men: "mens gents gent mardana mard",
+    women: "womens lady zanana khawateen aurat",
+    towel: "tolia toliya tauliya towals",
+    earbuds: "earbud earpods airpod airpods handfree handsfree buds",
+    earphones: "earphone headset",
+    lipstick: "lipistic lipistick lali surkhi",
+    makeup: "mekup mekap makup",
+    perfume: "khushbu khushboo itar attar",
+    soap: "saban sabun",
+    hair: "baal",
+    kajal: "surma kajol",
+    charger: "chargar",
+    unstitched: "unstiched unstich unstitch",
+    skincare: "skin",
+  }).flatMap(([word, others]) => others.split(" ").map((other) => [other, word]))
+);
+
+/* The words of a product, worked out once: its name, and everything else that describes it. */
+const wordCache = new WeakMap();
+function productWords(product) {
+  let words = wordCache.get(product);
+  if (!words) {
+    const name = tokenize(product.name);
+    const rest = tokenize([product.brand, product.category, product.subcategory, categoryWords(product), product.description, ...(product.tags || []), ...(product.concerns || [])].join(" "));
+    words = { name, all: [...new Set([...name, ...rest])], known: new Set([...name, ...tokenize([product.brand, product.subcategory, categoryWords(product), ...(product.tags || [])].join(" "))]) };
+    wordCache.set(product, words);
+  }
+  return words;
 }
 
-/* Scores products by how many query tokens they match; name matches rank higher. */
+/* One letter wrong, missing, extra or swapped (two in words of eight letters or more). */
+function similar(a, b) {
+  const limit = a.length >= 8 ? 2 : 1;
+  if (a[0] !== b[0] || Math.abs(a.length - b.length) > limit) return false;
+  let before = [];
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+    }
+    before = row;
+    row = next;
+  }
+  return row[b.length] <= limit;
+}
+
+const starts = (words, token) => words.some((word) => word.startsWith(token) || (token.length >= 4 && word.includes(token)));
+
+/*
+ * Finds products by name, brand, category or description; name matches rank higher. Products matching
+ * every word come first: the ones matching only some of them are listed only when none match all.
+ * A word found nowhere in the store is compared with the store's own words to allow for spelling.
+ */
 export function searchProducts(query, list) {
-  const tokens = tokenize(query);
-  if (!tokens.length || !list) return [];
-  return list
+  const typed = tokenize(query);
+  if (!typed.length || !list) return [];
+  const tokens = [...new Set(typed.map((token) => SAME_WORD[token] || token))].map((token) => {
+    if (token.length < 4 || list.some((product) => starts(productWords(product).all, token))) return { options: [token] };
+    const close = new Set();
+    list.forEach((product) => productWords(product).known.forEach((word) => word.length >= 4 && similar(token, word) && close.add(word)));
+    return { options: close.size ? [...close] : [token] };
+  });
+  const scored = list
     .map((product) => {
-      const text = haystack(product);
-      const name = product.name.toLowerCase();
+      const words = productWords(product);
       let score = 0;
-      tokens.forEach((token) => {
-        if (name.includes(token)) score += 3;
-        if (text.includes(token)) score += 1;
+      let matched = 0;
+      tokens.forEach(({ options }) => {
+        const inName = options.some((option) => starts(words.name, option));
+        if (!inName && !options.some((option) => starts(words.all, option))) return;
+        matched += 1;
+        score += inName ? 4 : 1;
+        if (options.some((option) => words.known.has(option))) score += 2;
       });
-      return { product, score };
+      return { product, score, matched };
     })
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || b.product.rating - a.product.rating)
-    .map((entry) => entry.product);
+    .filter((entry) => entry.matched > 0);
+  const complete = scored.filter((entry) => entry.matched === tokens.length);
+  return (complete.length ? complete : scored).sort((a, b) => b.score - a.score || b.product.rating - a.product.rating).map((entry) => entry.product);
 }
 
 export const defaultFilters = {

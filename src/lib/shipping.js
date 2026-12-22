@@ -33,7 +33,7 @@ function addBusinessDays(date, days) {
   return result;
 }
 
-/* Estimated delivery range for a city, given when the order was (or will be) placed. */
+/* Estimated delivery range for a city (spelled as in data/misc.js), given when the order was (or will be) placed. */
 export function estimateDelivery(city, placedAt = new Date()) {
   const placed = new Date(placedAt);
   const { hour, weekday } = partsInKarachi(placed);

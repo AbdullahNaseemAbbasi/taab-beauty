@@ -98,7 +98,7 @@ export default function OrderSummary({ lines, totals, coupon, advance, showItems
                 <span className="absolute -top-1.5 -right-1.5 grid min-w-5 place-items-center rounded-full bg-navy px-1 text-[11px] font-bold text-white">{line.quantity}</span>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-semibold text-navy">{line.product?.name || line.name}</span>
+                <span className="line-clamp-2 text-[14px] font-semibold text-navy">{line.product?.name || line.name}</span>
                 {(line.variant?.name || line.variant) && <span className="block text-[12px] text-ink">{line.variant?.name || line.variant}</span>}
               </span>
               <span className="text-[14px] font-semibold text-navy">{formatPrice((line.unitPrice ?? line.product?.price ?? 0) * line.quantity)}</span>
@@ -127,7 +127,7 @@ export default function OrderSummary({ lines, totals, coupon, advance, showItems
           <dd className="font-semibold text-navy">{totals.shipping === 0 ? "Free" : formatPrice(totals.shipping)}</dd>
         </div>
         <div className="flex justify-between border-t border-line pt-3 text-[16px]">
-          <dt className="font-semibold text-navy">Total</dt>
+          <dt className="font-semibold text-navy">Total to pay</dt>
           <dd className="font-display text-[22px] font-extrabold text-navy">{formatPrice(totals.total)}</dd>
         </div>
         {totals.total > 0 && <PaymentSplitRows plan={{ ...plan, percent }} />}

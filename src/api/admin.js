@@ -22,8 +22,8 @@ export async function fetchOrders({ status = "all", search = "", limit = 100 } =
   let query = supabase.from("orders").select("*, order_items(*)").order("created_at", { ascending: false }).limit(limit);
   if (status === "open") query = query.in("status", OPEN_STATUSES);
   else if (status === "closed") query = query.in("status", CLOSED_STATUSES);
-  /* Same rule as the dashboard count: no advance recorded and the order is still live. */
-  else if (status === "awaiting") query = query.eq("payment_status", "pending").not("status", "in", `(${CLOSED_STATUSES.join(",")})`);
+  /* Placed and not confirmed yet, by the store or by its advance. */
+  else if (status === "awaiting") query = query.eq("status", "created");
   else if (status !== "all") query = query.eq("status", status);
   const term = search.trim().replace(/[,()%*]/g, "");
   if (term) {

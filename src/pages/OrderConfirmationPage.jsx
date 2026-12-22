@@ -6,7 +6,7 @@ import { ErrorState, Skeleton } from "../components/ui/Feedback.jsx";
 import { CheckIcon, WhatsAppIcon, TruckIcon, PackageIcon, ExternalIcon, CashIcon } from "../components/ui/Icons.jsx";
 import OrderSummary from "../components/commerce/OrderSummary.jsx";
 import OrderTimeline from "../components/commerce/OrderTimeline.jsx";
-import { AccountDetails, paymentPlan, paymentStatusLabel } from "../components/commerce/PaymentPlan.jsx";
+import { AccountDetails, orderPaymentLabel, paymentPlan } from "../components/commerce/PaymentPlan.jsx";
 import { whatsappLink } from "../components/layout/WhatsAppButton.jsx";
 import { getOrder, phoneForOrder } from "../api/orders.js";
 import { isLive } from "../api/client.js";
@@ -32,7 +32,7 @@ export function orderWhatsAppMessage(order) {
     items,
     "",
     `Total: ${formatPrice(order.totals.total)}`,
-    plan.advance > 0 ? `Advance sent: ${formatPrice(plan.advance)} by ${method} (receipt attached)` : `Payment: ${method}`,
+    plan.advance > 0 ? `Advance sent: ${formatPrice(plan.advance)} by ${method} (receipt attached)` : order.payment === "cod" || order.paymentStatus === "paid" ? `Payment: ${method}` : `Paid online: ${formatPrice(order.totals.total)} by ${method} (receipt attached)`,
     plan.balance > 0 && plan.advance > 0 ? `Balance on delivery: ${formatPrice(plan.balance)}` : null,
     `Name: ${order.customer?.name || ""}`,
     `Address: ${order.customer?.address || ""}, ${order.customer?.city || ""}`,
@@ -41,10 +41,46 @@ export function orderWhatsAppMessage(order) {
     .join("\n");
 }
 
+function PaidNote({ text }) {
+  return (
+    <p className="flex items-center gap-2 rounded-2xl border border-success/40 bg-white p-4 text-[14px] font-semibold text-navy sm:p-5">
+      <CheckIcon className="size-5 text-success" /> {text}
+    </p>
+  );
+}
+
 /* What the customer still has to pay, and how. Without a WhatsApp number the receipt goes through the Contact page. */
 export function PaymentCard({ order, whatsapp, onShare }) {
   const plan = paymentPlan(order.totals.total, order.advance);
-  if (closed.includes(order.status) || plan.advance <= 0) return null;
+  if (closed.includes(order.status)) return null;
+
+  if (plan.advance <= 0) {
+    if (order.paymentStatus === "paid") return <PaidNote text="Paid in full. Thank you!" />;
+    if (order.payment === "cod")
+      return (
+        <div className="rounded-2xl border border-line bg-white p-4 text-navy sm:p-5">
+          <p className="flex items-center gap-2 text-[14px] font-semibold">
+            <CashIcon className="size-5 text-teal" /> Cash on Delivery
+          </p>
+          <p className="mt-1 font-display text-[22px] font-extrabold sm:text-[26px]">Pay {formatPrice(order.totals.total)} when your order arrives</p>
+          <p className="mt-1 text-[14px] text-ink">{order.totals.shipping > 0 ? `This includes the ${formatPrice(order.totals.shipping)} delivery charge.` : "Delivery is free on this order."} Nothing to pay now. Please keep the amount ready for the courier.</p>
+        </div>
+      );
+    return (
+      <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
+        <p className="font-display text-[20px] font-extrabold text-navy sm:text-[24px]">Send {formatPrice(order.totals.total)} to pay online</p>
+        <p className="mt-1 text-[14px] text-ink">If you change your mind, you can also pay the courier in cash when your order arrives.</p>
+        <div className="mt-4 rounded-xl bg-tint p-4">
+          <AccountDetails methodId={order.payment} />
+        </div>
+        {whatsapp && (
+          <Button href={whatsapp} target="_blank" rel="noreferrer" variant="whatsapp" className="mt-4 w-full sm:w-auto print:hidden" onClick={onShare}>
+            <WhatsAppIcon className="size-5" /> Send the receipt on WhatsApp
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   if (order.paymentStatus === "pending") {
     return (
@@ -87,15 +123,18 @@ function NextSteps({ order }) {
   const plan = paymentPlan(order.totals.total, order.advance);
   const delivery = estimateDelivery(order.customer?.city, order.placedAt);
   const awaiting = order.paymentStatus === "pending";
+  const confirmed = order.status !== "created";
   const steps = [
-    awaiting
+    plan.advance <= 0
+      ? { Icon: CheckIcon, title: confirmed ? "Order confirmed" : "We confirm your order", text: confirmed ? "We are getting it ready." : "We may call or message you on WhatsApp to check the details." }
+      : awaiting
       ? { Icon: CashIcon, title: `Send the ${formatPrice(plan.advance)} advance`, text: `Transfer it to the account shown above and send us the receipt ${site.contact.whatsapp ? "on WhatsApp" : "through the Contact page"} with your order number.` }
       : { Icon: CheckIcon, title: "Advance received", text: "Your order is confirmed and we are getting it ready." },
     { Icon: PackageIcon, title: "Packed and handed to the courier", text: "Confirmed orders are dispatched the same or next working day. The tracking number appears on the Tracking page." },
     {
       Icon: TruckIcon,
       title: `Delivered ${delivery.express ? "next business day" : "in a few days"}`,
-      text: plan.balance > 0 && order.paymentStatus !== "paid" ? `Pay the remaining ${formatPrice(plan.balance)} to the courier on delivery.` : `Expected ${formatDeliveryRange(delivery)}.`,
+      text: plan.balance > 0 && order.paymentStatus !== "paid" ? `Pay ${plan.advance > 0 ? "the remaining " : ""}${formatPrice(plan.balance)} to the courier on delivery.` : `Expected ${formatDeliveryRange(delivery)}.`,
     },
   ];
   return (
@@ -261,7 +300,7 @@ export default function OrderConfirmationPage() {
                     {formatPrice(plan.advance)} in advance{plan.balance > 0 ? `, ${formatPrice(plan.balance)} on delivery` : ""}
                   </p>
                 )}
-                {order.paymentStatus && <p className="mt-1 text-[13px] font-semibold text-navy">{paymentStatusLabel(order.paymentStatus)}</p>}
+                {order.paymentStatus && <p className="mt-1 text-[13px] font-semibold text-navy">{orderPaymentLabel(order)}</p>}
               </div>
             </div>
             <p className="text-[13px] text-ink-light print:hidden">

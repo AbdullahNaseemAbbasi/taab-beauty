@@ -2,7 +2,7 @@
 import { site } from "../config/site.js";
 
 export const ORDER_STATUSES = [
-  { id: "created", label: "Awaiting advance" },
+  { id: "created", label: "New, to confirm" },
   { id: "confirmed", label: "Confirmed" },
   { id: "processing", label: "Processing" },
   { id: "packed", label: "Packed" },

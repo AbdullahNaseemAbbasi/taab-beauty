@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import AnnouncementBar from "./AnnouncementBar.jsx";
 import CreatorBanner from "./CreatorBanner.jsx";
-import Header from "./Header.jsx";
+import Header, { MobileSearchBar } from "./Header.jsx";
 import Footer from "./Footer.jsx";
 import CartDrawer from "./CartDrawer.jsx";
 import SearchOverlay from "./SearchOverlay.jsx";
@@ -12,6 +12,7 @@ import ConsentBanner from "./ConsentBanner.jsx";
 import Button from "../ui/Button.jsx";
 import { ToastViewport, Skeleton } from "../ui/Feedback.jsx";
 import { InfoIcon } from "../ui/Icons.jsx";
+import useScrollMemory from "../../hooks/useScrollMemory.js";
 import { captureAttribution } from "../../analytics/attribution.js";
 import { initAnalytics, trackPageView } from "../../analytics/tracking.js";
 import { useStore } from "../../store/StoreProvider.jsx";
@@ -25,6 +26,7 @@ function RouteEffects() {
   const { setUI } = useStore();
   const searchRef = useRef(search);
   searchRef.current = search;
+  useScrollMemory();
 
   useEffect(() => {
     initAnalytics();
@@ -36,12 +38,11 @@ function RouteEffects() {
   }, [search]);
 
   /*
-   * A new page (not a filter or sort change, which only edits the query string): close overlays,
-   * scroll to the top and record one page view once the page has set its title.
+   * A new page (not a filter or sort change, which only edits the query string): close overlays
+   * and record one page view once the page has set its title.
    */
   useEffect(() => {
     setUI({ cartOpen: false, searchOpen: false, menuOpen: false });
-    if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     const titleBefore = document.title;
     let sent = false;
     const send = () => {
@@ -68,9 +69,10 @@ function RouteEffects() {
   return null;
 }
 
+/* As tall as the screen, so the footer is not seen jumping down when the page arrives. */
 function CatalogLoading() {
   return (
-    <div className="wrap py-10" aria-busy="true" aria-label="Loading the store">
+    <div className="wrap min-h-screen py-10" aria-busy="true" aria-label="Loading the store">
       <Skeleton className="h-[320px] w-full rounded-3xl" />
       <Skeleton className="mx-auto mt-10 h-8 w-1/3" />
       <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
@@ -108,6 +110,7 @@ export default function Layout() {
       <RouteEffects />
       <AnnouncementBar />
       <Header />
+      <MobileSearchBar />
       <CreatorBanner />
       <main className="flex-1">
         {catalog.status === "loading" ? <CatalogLoading /> : catalog.status === "error" && !standalone ? <CatalogError error={catalog.error} retry={catalog.reload} /> : <Outlet />}

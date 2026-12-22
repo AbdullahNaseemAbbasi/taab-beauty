@@ -11,7 +11,7 @@ import { ecommerce } from "../../analytics/ecommerce.js";
 
 export default function SearchOverlay() {
   const { ui, setUI } = useStore();
-  const { products, stockedCategories } = useCatalog();
+  const { products, departments } = useCatalog();
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const close = () => setUI({ searchOpen: false });
@@ -70,13 +70,13 @@ export default function SearchOverlay() {
           </ul>
         ) : query.trim().length >= 2 ? (
           <p className="mt-5 text-center text-[15px] text-ink">No products match “{query}”. Try a different word or browse the categories.</p>
-        ) : stockedCategories.length > 0 ? (
+        ) : departments.length > 0 ? (
           <div className="mt-6">
             <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-ink-light">Browse categories</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {stockedCategories.slice(0, 6).map((category) => (
-                <Link key={category.slug} to={`/shop/${category.slug}`} onClick={close} className="rounded-full border border-line px-4 py-2 text-[14px] text-navy hover:border-navy">
-                  {category.name}
+              {departments.map((department) => (
+                <Link key={department.id} to={department.path} onClick={close} className="rounded-full border border-line px-4 py-2 text-[14px] text-navy hover:border-navy">
+                  {department.name}
                 </Link>
               ))}
             </div>

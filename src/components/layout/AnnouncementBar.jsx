@@ -8,18 +8,20 @@ import { EVENTS } from "../../analytics/events.js";
 /* The line is set in Admin → Settings; when it is empty it is built from the delivery and advance settings. */
 export function announcementText(settings) {
   if (settings.contact.announcement) return settings.contact.announcement;
-  const threshold = formatPrice(settings.shipping.freeShippingThreshold);
+  const threshold = formatPrice(settings.shipping.freeShippingThreshold).replace(" ", "\u00a0"); // keeps "Rs. 7,000" on one line
   const percent = settings.payments.advancePercent;
-  const payment = percent >= 100 ? "Pay in advance to confirm your order." : percent <= 0 ? "Pay when your order arrives." : `Pay ${percent}% in advance, the rest on delivery.`;
+  if (percent <= 0) return `Cash on Delivery · Free delivery over ${threshold}`;
+  const payment = percent >= 100 ? "Pay in advance to confirm your order." : `Pay ${percent}% in advance, the rest on delivery.`;
   return `Free delivery on orders over ${threshold}. ${payment}`;
 }
 
 export default function AnnouncementBar() {
-  const { settings, products } = useCatalog();
+  const { settings, products, status } = useCatalog();
   return (
     <div className="bg-navy text-white print:hidden">
       <div className="wrap flex min-h-10 items-center justify-center gap-3 py-2 text-center text-[13px] leading-snug">
-        <span>{announcementText(settings)}</span>
+        {/* Empty until the store's own settings are here, so a default line is never shown first. */}
+        <span>{status === "loading" ? "" : announcementText(settings)}</span>
         {products.some((product) => product.newArrival) && (
           <Link
             to={site.announcement.link.to}

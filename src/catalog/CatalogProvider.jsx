@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { fetchCatalog, emptyCatalog, subscribeToCatalogChanges, stockOnlyUpdate } from "../api/catalog.js";
 import { isLive } from "../api/client.js";
 import { collections } from "../lib/collections.js";
+import { buildShopNav } from "../lib/shopNav.js";
 
 /*
  * Loads the storefront dataset once and exposes it to every page. Pages see a
@@ -70,13 +71,8 @@ export function CatalogProvider({ children }) {
     /* Until the store loads, lists are empty. */
     const data = state.data || emptyCatalog();
     const categoryBySlug = index(data.categories, "slug");
-    /* Menus list only what can be bought: categories with products, and the product types in use inside them. */
-    const stockedCategories = data.categories
-      .map((category) => {
-        const own = data.products.filter((product) => product.category === category.slug);
-        return own.length ? { ...category, subcategories: category.subcategories.filter((sub) => own.some((product) => product.subcategory === sub)) } : null;
-      })
-      .filter(Boolean);
+    /* Departments under the name and address customers see, each with its group buttons (see lib/shopNav.js). */
+    const { departments, groupByProduct } = buildShopNav(data);
     return {
       status: state.status,
       error: state.error,
@@ -86,10 +82,11 @@ export function CatalogProvider({ children }) {
       productById: index(data.products),
       productBySlug: index(data.products, "slug"),
       categories: data.categories,
-      stockedCategories,
       categoryBySlug,
-      departments: data.departments,
-      departmentById: index(data.departments),
+      departments,
+      departmentById: index(departments),
+      /* The button a product is listed under inside its department, e.g. Skincare; undefined when there is none. */
+      groupOf: (product) => groupByProduct.get(product.id),
       /* Department a product belongs to, through its category. */
       departmentOf: (product) => categoryBySlug[product.category]?.department || "other",
       brands: data.brands,

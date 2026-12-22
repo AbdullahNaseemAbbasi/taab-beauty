@@ -15,7 +15,7 @@ import { ecommerce } from "../analytics/ecommerce.js";
 
 export default function CartPage() {
   const { cart, clearCart, applyCoupon, revalidateCoupon } = useStore();
-  const { products } = useCatalog();
+  const { products, settings } = useCatalog();
   useSeo({ title: "Your Bag", path: "/cart", noindex: true });
 
   useEffect(() => {
@@ -30,12 +30,12 @@ export default function CartPage() {
 
   return (
     <>
-      <PageHeader title={`Your Bag (${cart.totals.itemCount})`} description="Review your items, add a code and head to checkout. You pay part in advance and the rest on delivery." />
+      <PageHeader title={`Your Bag (${cart.totals.itemCount})`} description={`Review your items and head to checkout.${settings.payments.advancePercent <= 0 ? " Cash on Delivery available." : ""}`} />
       <section className="wrap py-8 sm:py-10">
         {cart.lines.length === 0 ? (
           <EmptyState icon={BagIcon} title="Your bag is empty" text="Browse the store or pick up where you left off." action={{ label: "Shop all products", to: "/shop" }} secondary={{ label: "View wishlist", to: "/wishlist" }} />
         ) : (
-          <div className="grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
             <div>
               <FreeShippingBar remaining={cart.totals.freeShippingRemaining} />
               <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-white px-4 sm:px-5">

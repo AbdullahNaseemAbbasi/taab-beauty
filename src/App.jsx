@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import Layout from "./components/layout/Layout.jsx";
 import HomePage from "./pages/HomePage.jsx";
+import { shortAddresses } from "./lib/shopNav.js";
 
 /* Route-level code splitting: only the home page ships in the main bundle. */
 const ShopPage = lazy(() => import("./pages/ShopPage.jsx"));
@@ -23,7 +24,7 @@ const AdminApp = lazy(() => import("./admin/AdminApp.jsx"));
 
 function PageFallback() {
   return (
-    <div className="wrap py-16" aria-busy="true" aria-label="Loading page">
+    <div className="wrap min-h-screen py-16" aria-busy="true" aria-label="Loading page">
       <div className="skeleton h-10 w-1/3 rounded-xl" />
       <div className="mt-6 grid grid-cols-2 gap-6 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
@@ -54,9 +55,11 @@ export default function App() {
               <Routes>
                 <Route path="shop" element={<ShopPage mode="all" />} />
                 <Route path="shop/:category" element={<ShopPage mode="category" />} />
-                {/* Departments come from the database, so any slug is accepted here and checked in the page. */}
+                {/* Short and older addresses open the same pages. Department ids come from the database and are checked in the page. */}
+                {shortAddresses.map(([first]) => (
+                  <Route key={first} path={`${first}/:child?`} element={<ShopPage mode="short" short={first} />} />
+                ))}
                 <Route path="department/:department" element={<ShopPage mode="department" />} />
-                <Route path="beauty" element={<Navigate to="/department/beauty" replace />} />
                 <Route path="new-arrivals" element={<ShopPage mode="collection" collection="new-arrivals" />} />
                 <Route path="best-sellers" element={<ShopPage mode="collection" collection="best-sellers" />} />
                 <Route path="search" element={<SearchPage />} />

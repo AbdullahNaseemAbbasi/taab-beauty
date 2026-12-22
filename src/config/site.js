@@ -11,18 +11,20 @@ const env = import.meta.env;
 const origin = typeof window !== "undefined" ? window.location.origin : "";
 
 const paymentDescriptions = {
-  bank: "Transfer the advance to our bank account.",
-  easypaisa: "Send the advance to our Easypaisa account.",
-  jazzcash: "Send the advance to our JazzCash account.",
-  nayapay: "Send the advance to our NayaPay account.",
-  sadapay: "Send the advance to our SadaPay account.",
+  bank: "Send the payment to our bank account.",
+  easypaisa: "Send the payment to our Easypaisa account.",
+  jazzcash: "Send the payment to our JazzCash account.",
+  nayapay: "Send the payment to our NayaPay account.",
+  sadapay: "Send the payment to our SadaPay account.",
 };
+
+const cashOnDelivery = { id: "cod", label: "Cash on Delivery", description: "Pay the courier in cash when your order arrives. Nothing to pay now.", enabled: true, bank: "", accountTitle: "", accountNumber: "" };
 
 export const site = {
   name: "Naz & CO",
   legalName: "Naz & CO",
   description:
-    "Naz & CO is an online store from Karachi for clothing, beauty, appliances and more, delivered across Pakistan. Pay part in advance and the rest when your order arrives.",
+    "Naz & CO is an online store from Karachi for fabrics, makeup, electronics and home essentials, delivered across Pakistan with cash on delivery.",
   url: env.VITE_SITE_URL || origin,
   currency: { code: "PKR", symbol: "Rs.", locale: "en-PK" },
 
@@ -41,8 +43,12 @@ export const site = {
     couriers: ["TCS", "Leopards", "M&P"],
   },
 
-  /* No cash on delivery: an advance confirms the order and the balance is paid on delivery. */
+  /*
+   * Cash on delivery follows payments.cod_enabled in the database. While it is off, an advance confirms the
+   * order and the balance is paid on delivery; that is also what place_order enforces.
+   */
   payments: {
+    codEnabled: false,
     advancePercent: 50,
     /* Hours an unpaid order holds its stock before the database cancels it. */
     holdHours: 48,
@@ -68,8 +74,7 @@ export const site = {
   announcement: { message: "", link: { label: "Shop new arrivals", to: "/new-arrivals" } },
 };
 
-/* "cod" only labels orders placed before cash on delivery was removed. */
-export const paymentLabel = (id) => site.payments.methods.find((method) => method.id === id)?.label || { cod: "Cash on Delivery" }[id] || id;
+export const paymentLabel = (id) => site.payments.methods.find((method) => method.id === id)?.label || (id === cashOnDelivery.id ? cashOnDelivery.label : id);
 
 /* Sample account numbers (zeros, 1234567, DEMO) must never be shown as a real account. Same rule as place_order in the database. */
 export function isPlaceholderAccount(number) {
@@ -78,9 +83,12 @@ export function isPlaceholderAccount(number) {
   return value.includes("0000 0000") || compact.includes("00000000") || compact.includes("1234567") || value.includes("DEMO");
 }
 
-/* Payment methods a customer can actually use: switched on and with a real account to pay into. */
-export const availablePaymentMethods = () =>
+/* Online methods a customer can actually use: switched on and with a real account to pay into. */
+export const onlinePaymentMethods = () =>
   site.payments.methods.filter((method) => method.enabled && method.accountNumber.trim() && !isPlaceholderAccount(method.accountNumber));
+
+/* Everything offered at checkout, cash on delivery first. */
+export const availablePaymentMethods = () => [...(site.payments.codEnabled ? [cashOnDelivery] : []), ...onlinePaymentMethods()];
 
 /* WhatsApp wants the international form: 0300 1234567, +92 300 1234567 and 3001234567 all become 923001234567. */
 export function normalizeWhatsApp(value) {
@@ -122,7 +130,8 @@ export function applyStoreSettings({ contact, payments } = {}) {
     site.announcement.message = clean(contact.announcement);
   }
   if (payments) {
-    const percent = Number(payments.advance_percent);
+    site.payments.codEnabled = payments.cod_enabled === true;
+    const percent = site.payments.codEnabled ? 0 : Number(payments.advance_percent);
     site.payments.advancePercent = Number.isFinite(percent) ? Math.min(100, Math.max(0, Math.round(percent))) : 50;
     const hold = Number(payments.hold_hours);
     site.payments.holdHours = Number.isFinite(hold) && hold > 0 ? Math.min(168, Math.max(12, Math.round(hold))) : 48;
@@ -142,9 +151,9 @@ export function applyStoreSettings({ contact, payments } = {}) {
 
 export const helpLinks = [
   { label: "Tracking", to: "/track-order" },
-  { label: "Payment & Advance", to: "/payment-policy" },
-  { label: "Shipping Policy", to: "/shipping-policy" },
-  { label: "Returns & Warranty", to: "/returns" },
+  { label: "Payment Policy", to: "/payment-policy" },
+  { label: "Delivery Policy", to: "/shipping-policy" },
+  { label: "Returns & Exchange", to: "/returns" },
   { label: "FAQ", to: "/faq" },
   { label: "Contact Us", to: "/contact" },
 ];

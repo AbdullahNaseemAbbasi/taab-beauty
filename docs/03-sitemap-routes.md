@@ -8,14 +8,14 @@ Departments and categories come from the database (Admin → Catalogue), so this
 Home
 ├── Shop
 │   ├── All products                 /shop
-│   ├── Department                   /department/:id
-│   │   ├── Beauty                   /department/beauty
-│   │   │   └── Makeup · Skincare · Haircare · Fragrance & Body · Beauty Tools
-│   │   ├── Appliances               /department/appliances
-│   │   │   └── Tech & Gadgets · Kitchen & Home
-│   │   └── Clothes                  /department/clothes
-│   │       └── Women · Men · Kids · Bags & Accessories
-│   ├── Category                     /shop/:category
+│   ├── Fabrics                      /shop/fabrics
+│   │   └── Men · Women              /shop/men, /shop/women
+│   ├── Makeup & Beauty              /shop/beauty
+│   │   ├── Makeup                   /shop/makeup (Lips · Face · Eyes · Nails: /shop/lips …)
+│   │   └── Skincare · Haircare · Fragrance & Body · Makeup Accessories
+│   ├── Electronics                  /shop/electronics
+│   ├── Home & Living                /shop/home-living
+│   │   └── Towels & Bath · Kitchen  /shop/towels-bath, /shop/kitchen-towels
 │   ├── New Arrivals                 /new-arrivals
 │   └── Best Sellers                 /best-sellers
 ├── Product detail                   /product/:slug
@@ -30,7 +30,7 @@ Home
 ├── About                            /about
 ├── Contact                          /contact
 ├── FAQ                              /faq
-├── Payment & Advance Policy         /payment-policy
+├── Payment Policy                   /payment-policy
 ├── Shipping Policy                  /shipping-policy
 ├── Returns, Refunds & Warranty      /returns
 ├── Privacy Policy                   /privacy-policy
@@ -45,30 +45,28 @@ The Sale page and the Journal were removed on 4 October 2026 at the owner's requ
 
 | Route | Page component | Data | Index | Notes |
 |-------|----------------|------|-------|-------|
-| `/` | HomePage | departments, categories, products | yes | Hero that slides sideways every 4 seconds (one slide per department), category collage, department rows, mixed product feed |
+| `/` | HomePage | departments, categories, products | yes | Department cards, hero (one slide per department), new arrivals, featured products, categories, best sellers, department rows |
 | `/shop` | ShopPage (mode=all) | products | yes | Filters live in the query string so they are shareable and trackable |
-| `/department/:id` | ShopPage (mode=department) | every category of that department | yes | Unknown ids show the 404 page |
-| `/shop/:category` | ShopPage (mode=category) | category + products | yes | Category hero, breadcrumb through its department |
+| `/shop/:slug` | ShopPage | section, category or type from `src/lib/shopNav.js` | yes | Subcategory buttons above the grid; unknown slugs show the 404 page |
+| `/fabrics` `/makeup` `/electronics` `/home-living` (+ `/:child`) `/department/:id` | ShopPage | same | canonical is `/shop/:slug` | Short and older addresses show the same page without a redirect |
 | `/new-arrivals` `/best-sellers` | ShopPage (mode=collection) | collection filter | yes | |
 | `/product/:slug` | ProductPage | product, reviews, bundles | yes | Ingredients for beauty; specifications, warranty and size buttons for other departments |
 | `/search` | SearchPage | query | no | `search` event with result count |
-| `/cart` | CartPage | store | no | Shows the advance and the balance |
-| `/checkout` | CheckoutPage | store, payment settings | no | Guest checkout; payment method for the advance; `begin_checkout` → `purchase` |
-| `/order/:id` | OrderConfirmationPage | order | no | Advance amount, account to pay into, WhatsApp receipt button |
+| `/cart` | CartPage | store | no | Shows delivery and the total to pay |
+| `/checkout` | CheckoutPage | store, payment settings | no | Guest checkout; Cash on Delivery first, online methods optional; `begin_checkout` → `purchase` |
+| `/order/:id` | OrderConfirmationPage | order | no | Amount to pay; for online payment also the account and a WhatsApp receipt button |
 | `/track-order` | TrackOrderPage | order lookup | yes | Order number + phone; shows payment status |
 | `/wishlist` `/compare` | utility pages | store / localStorage | no | |
 | `/account` | AccountPage | Supabase Auth, profile, `my_orders()` | no | Sign in, create account, reset password, saved details, order history |
 | `/about` `/contact` `/faq` | content pages | settings, faqs | yes | FAQ answers quote the live settings |
-| policies | PolicyPage | policies + live settings | yes | Advance percentage and delivery fee are filled in from Admin → Settings |
+| policies | PolicyPage | policies + live settings | yes | Payment wording and delivery fee are filled in from Admin → Settings |
 | `/admin/*` | AdminApp (own layout) | admin API | no | Dashboard, orders, products, catalogue, customers, reviews, inbox, coupons, analytics, settings. Admins only |
-
-`/beauty` redirects to `/department/beauty`.
 
 ## URL conventions
 
 - Lowercase, hyphenated, no trailing slashes.
 - Products: `/product/<slug>`; slugs are stable and never reused. Department and category ids are fixed once created.
-- Filters: `?sub=Lips&brand=Naz%20%26%20CO&concern=dryness&min=1000&max=4000&sale=1&stock=1&sort=price-asc&page=2`
+- Filters: `?sub=Lips&brand=Naz%20%26%20CO&concern=dryness&min=1000&max=4000&sale=1&stock=1&sort=price-asc`. More products load while scrolling; there are no page numbers
 - Campaign landing: any URL plus `?utm_source=instagram&utm_medium=paid_social&utm_campaign=summer_sale&utm_content=video_01` or `?ref=creator123`. Parameters are captured once and then dropped from internal navigation.
 
 ## SEO

@@ -1,7 +1,7 @@
 import { ChevronDownIcon } from "./Icons.jsx";
 
 export const inputClass =
-  "w-full rounded-xl border border-line bg-white px-4 py-3 text-[15px] text-navy outline-none transition-colors placeholder:text-ink-light focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-tint";
+  "w-full rounded-xl border border-line bg-white px-4 py-3 text-[16px] sm:text-[15px] text-navy outline-none transition-colors placeholder:text-ink-light focus:border-teal focus:ring-2 focus:ring-teal/20 disabled:bg-tint";
 
 export function Field({ label, hint, error, required, htmlFor, className = "", children }) {
   return (

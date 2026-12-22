@@ -57,9 +57,9 @@ export default function TrackOrderPage() {
     }
   }, []);
 
-  /* No delivery date while the advance is unpaid: the order is not dispatched until it arrives. */
+  /* No delivery date while an advance is unpaid: that order is not dispatched until it arrives. */
   const delivery =
-    result && result.paymentStatus !== "pending" && !["delivered", "cancelled", "failed", "returned", "refunded"].includes(result.status) ? estimateDelivery(result.customer?.city, result.placedAt) : null;
+    result && !(result.paymentStatus === "pending" && result.advance?.amount > 0) && !["delivered", "cancelled", "failed", "returned", "refunded"].includes(result.status) ? estimateDelivery(result.customer?.city, result.placedAt) : null;
 
   return (
     <>
@@ -89,7 +89,7 @@ export default function TrackOrderPage() {
         </form>
 
         {result && (
-          <div className="mx-auto mt-10 grid max-w-5xl gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
+          <div className="mx-auto mt-10 grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
             <div className="space-y-6">
               <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">

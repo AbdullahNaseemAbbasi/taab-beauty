@@ -2,9 +2,9 @@
 
 Storefront and admin panel for **Naz & CO**, an online store with many departments (Clothing, Beauty and Appliances to start), built with React 19, Vite, Tailwind CSS v4 and React Router on **Supabase** (Postgres, Auth, Storage, Realtime).
 
-Everything a customer sees comes from the database and can be changed from the admin panel without a deploy: departments, categories, brands, products, prices, stock, delivery fee, payment accounts, the advance percentage, contact details and the announcement bar. The site refreshes by itself when any of these change.
+Everything a customer sees comes from the database and can be changed from the admin panel without a deploy: departments, categories, brands, products, prices, stock, delivery fee, cash on delivery, payment accounts, contact details and the announcement bar. The site refreshes by itself when any of these change.
 
-There is **no cash on delivery**. An order is confirmed by an advance payment (50% by default, set in Admin → Settings) and the balance is collected on delivery. Prices, stock, coupons and the advance are all calculated server-side when the order is placed.
+Customers pay by **Cash on Delivery**; the online accounts are optional. Switching Cash on Delivery off in Admin → Settings brings back orders confirmed by an advance payment, at the percentage set there. Prices, stock, coupons and the amount due are all calculated server-side when the order is placed.
 
 The store needs its Supabase keys: all of its data lives in the database, and without them it opens empty and takes no orders.
 
@@ -43,8 +43,8 @@ npm run db:push                          # applies supabase/migrations/*
 Schema: `supabase/migrations/` (applied in order). Main tables: settings, departments, categories, brands, concerns, products, product_costs, reviews, faqs, coupons, customers, profiles, admins, orders, order_items, events, newsletter_subscribers, contact_messages, stock_alerts, checkout_sessions.
 
 - Public access is read-only on the catalogue and on four settings keys (`shipping`, `store`, `payments`, `contact`), and insert-only on reviews (forced to pending), events and forms.
-- `place_order` prices every line from the database, checks and decrements stock (including sizes and shades), validates the coupon, computes delivery, refuses payment methods that are switched off or have no account, saves the advance amount and leaves the order waiting for the advance.
-- `update_order_status` (admins only) changes status and payment and writes both to the order timeline; cancelling or returning puts stock back; delivering an order with the advance paid marks it paid in full.
+- `place_order` prices every line from the database, checks and decrements stock (including sizes and shades), validates the coupon, computes delivery, refuses payment methods that are switched off or have no account, saves the advance amount (0 with Cash on Delivery) and returns the same order when one checkout is sent twice (`clientRef`).
+- `update_order_status` (admins only) changes status and payment and writes both to the order timeline; cancelling or returning puts stock back; delivering a Cash on Delivery order, or one with the advance paid, marks it paid in full.
 - `get_order` returns an order only when the phone number matches; `my_orders` lists a signed-in customer's orders.
 
 ### Accounts and admin panel
@@ -71,7 +71,7 @@ The site is **https://nazandco.netlify.app**; every push to `main` deploys it. `
 - The site shows only real data. Until products are added, the home page says they are coming and empty sections stay hidden; a category appears in the menus once it has a product.
 - Add products in Admin → Products. A product can have no brand. Brands, categories and departments are in Admin → Catalogue, coupons in Admin → Coupons.
 - Beauty pages show ingredients; appliances show specifications and warranty; clothes have size buttons.
-- The order confirmation page shows the advance to send and the account to send it to. In `/admin`, open the order and press "Advance received, confirm order"; the customer's Tracking page updates at once. Mark it delivered and the balance is recorded as paid.
+- With Cash on Delivery, call or message the customer, then set the order to confirmed. With an advance, the order confirmation page shows the amount to send and the account to send it to. In `/admin`, open the order and press "Advance received, confirm order"; the customer's Tracking page updates at once. Mark it delivered and the balance is recorded as paid.
 - A creator link (`?ref=name`) shows a banner and auto-applies that creator's coupon, and the order carries the attribution.
 
 ## Documentation

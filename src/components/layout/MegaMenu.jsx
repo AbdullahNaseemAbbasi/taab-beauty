@@ -5,16 +5,9 @@ import { imageProps } from "../../lib/images.js";
 import { sortProducts } from "../../lib/catalog.js";
 import { ArrowIcon } from "../ui/Icons.jsx";
 
-/* Links listed under a department: its categories, or the product types when it has a single category. */
-export function departmentLinks(department, categories) {
-  const own = categories.filter((category) => category.department === department.id);
-  if (own.length === 1) return own[0].subcategories.map((sub) => ({ label: sub, to: `/shop/${own[0].slug}?sub=${encodeURIComponent(sub)}` }));
-  return own.map((category) => ({ label: category.name, to: `/shop/${category.slug}` }));
-}
-
 /* One column per department, straight from the database. */
 export default function MegaMenu({ open, onClose }) {
-  const { departments, stockedCategories, products } = useCatalog();
+  const { departments, products } = useCatalog();
   if (!open) return null;
   const columns = Math.min(Math.max(departments.length, 1), 5);
   /* The promo shows the newest product; it stays hidden until there is one. */
@@ -24,19 +17,19 @@ export default function MegaMenu({ open, onClose }) {
       <div className="grid gap-7 rounded-2xl border border-line bg-white p-7 shadow-float" style={{ gridTemplateColumns: `repeat(${columns}, minmax(150px, 1fr))${newest ? " 220px" : ""}` }}>
         {departments.map((department) => (
           <div key={department.id}>
-            <Link to={`/department/${department.id}`} onClick={onClose} className="font-display text-[16px] font-extrabold text-navy hover:text-coral">
+            <Link to={department.path} onClick={onClose} className="font-display text-[16px] font-extrabold text-navy hover:text-coral">
               {department.name}
             </Link>
             <ul className="mt-3 space-y-2">
-              {departmentLinks(department, stockedCategories).map((link) => (
-                <li key={link.to}>
-                  <Link to={link.to} onClick={onClose} className="text-[14px] text-ink hover:text-navy">
-                    {link.label}
+              {department.groups.map((group) => (
+                <li key={group.path}>
+                  <Link to={group.path} onClick={onClose} className="text-[14px] text-ink hover:text-navy">
+                    {group.name}
                   </Link>
                 </li>
               ))}
               <li>
-                <Link to={`/department/${department.id}`} onClick={onClose} className="text-[14px] font-semibold text-teal hover:underline">
+                <Link to={department.path} onClick={onClose} className="text-[14px] font-semibold text-teal hover:underline">
                   All {department.name}
                 </Link>
               </li>

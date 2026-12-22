@@ -4,12 +4,12 @@ import useSeo from "../hooks/useSeo.js";
 import Button from "../components/ui/Button.jsx";
 import { Field, Input, Select, Textarea, Radio } from "../components/ui/Form.jsx";
 import { EmptyState } from "../components/ui/Feedback.jsx";
-import { BagIcon, ShieldIcon, WhatsAppIcon, InfoIcon } from "../components/ui/Icons.jsx";
+import { BagIcon, ShieldIcon, WhatsAppIcon, InfoIcon, PlusIcon } from "../components/ui/Icons.jsx";
 import { PageHeader } from "../components/sections/Sections.jsx";
 import OrderSummary from "../components/commerce/OrderSummary.jsx";
 import { whatsappLink } from "../components/layout/WhatsAppButton.jsx";
 import { site, availablePaymentMethods } from "../config/site.js";
-import { cities } from "../data/misc.js";
+import { cityProvince } from "../data/misc.js";
 import { placeOrder, saveCheckout, cachedCreatorOffer } from "../api/orders.js";
 import { isLive } from "../api/client.js";
 import { hydrateOrder, couponApplies } from "../lib/cart.js";
@@ -24,11 +24,48 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 import { ecommerce } from "../analytics/ecommerce.js";
 
 const CUSTOMER_KEY = "naz:customer";
-const phonePattern = /^(\+92|0)?3\d{9}$/;
+const REF_KEY = "naz:checkoutRef";
+const phonePattern = /^(\+92|0092|92|0)?3\d{9}$/;
+
+/* The known spelling of a typed city ("karachi " → "Karachi"), or what was typed. */
+const tidyCity = (value) => {
+  const typed = value.trim().replace(/\s+/g, " ");
+  return Object.keys(cityProvince).find((city) => city.toLowerCase() === typed.toLowerCase()) || typed;
+};
+
+/*
+ * One reference per bag being checked out, kept until its order is placed. If the reply to a successful
+ * order is lost and the customer presses the button again, the database returns that same order.
+ * A changed bag is a new order, so it gets a new reference.
+ */
+function checkoutRef(lines) {
+  try {
+    const bag = lines.map((line) => `${line.product.id}:${line.variantId || ""}:${line.quantity}`).sort().join("|");
+    const saved = JSON.parse(sessionStorage.getItem(REF_KEY) || "null");
+    if (saved?.bag === bag) return saved.ref;
+    const ref = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+    sessionStorage.setItem(REF_KEY, JSON.stringify({ bag, ref }));
+    return ref;
+  } catch {
+    return undefined;
+  }
+}
+
+function forgetCheckoutRef() {
+  try {
+    sessionStorage.removeItem(REF_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 function loadSavedCustomer() {
   try {
-    return JSON.parse(localStorage.getItem(CUSTOMER_KEY) || "null") || {};
+    const saved = JSON.parse(localStorage.getItem(CUSTOMER_KEY) || "null") || {};
+    /* The payment method is chosen afresh each time; "Other" was an option of the old city list. */
+    delete saved.payment;
+    if (saved.city === "Other") delete saved.city;
+    return saved;
   } catch {
     return {};
   }
@@ -57,7 +94,7 @@ export default function CheckoutPage() {
   const enabledMethods = availablePaymentMethods();
   const plan = { ...paymentPlan(cart.totals.total, null), percent: settings.payments.advancePercent };
   const auth = useAuth();
-  const [form, setForm] = useState(() => ({ name: "", phone: "", email: "", address: "", city: "Karachi", province: "Sindh", postalCode: "", instructions: "", notes: "", payment: "", ...loadSavedCustomer() }));
+  const [form, setForm] = useState(() => ({ name: "", phone: "", email: "", address: "", city: "", province: "", postalCode: "", instructions: "", notes: "", payment: "", ...loadSavedCustomer() }));
   /* A method remembered from an earlier visit may have been switched off since. */
   const payment = enabledMethods.some((method) => method.id === form.payment) ? form.payment : enabledMethods[0]?.id || "";
   const [errors, setErrors] = useState({});
@@ -72,8 +109,8 @@ export default function CheckoutPage() {
       phone: current.phone || profile.phone || "",
       email: current.email || auth.user?.email || "",
       address: current.address || profile.address || "",
-      city: current.address ? current.city : profile.city || current.city,
-      province: current.address ? current.province : profile.province || current.province,
+      city: current.city || (profile.city === "Other" ? "" : profile.city) || "",
+      province: current.province || profile.province || "",
     }));
   }, [auth.session, auth.profile]);
   const [submitError, setSubmitError] = useState("");
@@ -104,7 +141,22 @@ export default function CheckoutPage() {
   }, [form.phone, form.name, form.city, cart.totals.subtotal]);
 
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
-  const delivery = estimateDelivery(form.city);
+  const city = tidyCity(form.city);
+  const delivery = estimateDelivery(city);
+  const cash = plan.advance <= 0;
+  const submitLock = useRef(false);
+  /* Choosing a known city fills in its province; the delivery event is sent once a city is settled on. */
+  const typeCity = (event) => {
+    const province = cityProvince[tidyCity(event.target.value)];
+    setForm({ ...form, city: event.target.value, ...(province ? { province } : {}) });
+  };
+  const cityTracked = useRef("");
+  const settleCity = () => {
+    if (!city || cityTracked.current === city) return;
+    cityTracked.current = city;
+    setForm((current) => ({ ...current, city }));
+    ecommerce.addShippingInfo(cart.lines, city);
+  };
 
   function validate() {
     const next = {};
@@ -112,7 +164,8 @@ export default function CheckoutPage() {
     if (!phonePattern.test(form.phone.replace(/[\s-]/g, ""))) next.phone = "Enter a valid Pakistani mobile number, e.g. 0300 1234567.";
     if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) next.email = "That email does not look right.";
     if (form.address.trim().length < 10) next.address = "Please enter your complete street address.";
-    if (!form.city) next.city = "Select your city.";
+    if (city.length < 2) next.city = "Enter your city.";
+    if (!form.province) next.province = "Choose your province.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -121,34 +174,40 @@ export default function CheckoutPage() {
     event.preventDefault();
     setSubmitError("");
     if (!validate()) {
-      document.querySelector("[aria-invalid='true']")?.focus();
+      /* After the messages have rendered, go to the first field that needs attention. */
+      requestAnimationFrame(() => document.querySelector("form [aria-invalid='true']")?.focus());
       return;
     }
     if (!payment) {
       setSubmitError(`Online payment is being set up. Please ${contactHint} to place this order.`);
       return;
     }
+    /* A second tap can arrive before the button is disabled on screen. */
+    if (submitLock.current) return;
+    submitLock.current = true;
     setSubmitting(true);
+    settleCity();
     sendPaymentInfo(payment);
     const customer = {
       name: form.name.trim(),
       phone: form.phone.replace(/[\s-]/g, ""),
       email: form.email.trim(),
       address: form.address.trim(),
-      city: form.city,
+      city,
       province: form.province,
       postalCode: form.postalCode.trim(),
       instructions: form.instructions.trim(),
     };
     try {
-      localStorage.setItem(CUSTOMER_KEY, JSON.stringify({ ...customer, payment }));
+      localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer));
     } catch {
       /* ignore */
     }
     try {
       /* A saved code that has not reached its minimum yet is left off the order instead of failing it. */
       const coupon = couponApplies(cart.coupon, cart.totals.subtotal) ? cart.coupon : null;
-      const placed = await placeOrder({ customer, lines: cart.lines, coupon, payment, notes: form.notes, totals: cart.totals });
+      const placed = await placeOrder({ customer, lines: cart.lines, coupon, payment, notes: form.notes, clientRef: checkoutRef(cart.lines) });
+      forgetCheckoutRef();
       const order = hydrateOrder(placed, { productById, productBySlug });
       ecommerce.purchase(order);
       saveCheckout({ ...checkoutSnapshot(form, cart), converted: true, orderId: order.id });
@@ -161,6 +220,7 @@ export default function CheckoutPage() {
     } catch (error) {
       setSubmitError(error.message || "We could not place your order. Please try again.");
       setSubmitting(false);
+      submitLock.current = false;
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
@@ -178,7 +238,7 @@ export default function CheckoutPage() {
 
   return (
     <>
-      <PageHeader title="Checkout" description={auth.session ? "Your saved details are filled in. Check them and place your order." : "Guest checkout, no account needed. We only ask for what the courier requires."}>
+      <PageHeader title="Checkout" description={auth.session ? "Your saved details are filled in. Check them and place your order." : "No account needed."}>
         {!auth.session && auth.available && (
           <p className="mb-3 text-[14px] text-ink">
             Have an account? <Link to="/account" className="font-semibold text-teal hover:underline">Sign in</Link> to fill this in automatically.
@@ -197,13 +257,10 @@ export default function CheckoutPage() {
             <legend className="px-1 font-display text-[20px] font-extrabold text-navy">1. Contact</legend>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field label="Full name" required error={errors.name}>
-                <Input value={form.name} onChange={update("name")} autoComplete="name" aria-invalid={Boolean(errors.name)} />
+                <Input value={form.name} onChange={update("name")} autoComplete="name" className="text-[16px]" aria-invalid={Boolean(errors.name)} />
               </Field>
               <Field label="Mobile number" required error={errors.phone} hint="We send order updates on WhatsApp.">
-                <Input type="tel" value={form.phone} onChange={update("phone")} autoComplete="tel" inputMode="tel" placeholder="0300 1234567" aria-invalid={Boolean(errors.phone)} />
-              </Field>
-              <Field label="Email (optional)" error={errors.email} className="sm:col-span-2">
-                <Input type="email" value={form.email} onChange={update("email")} autoComplete="email" inputMode="email" aria-invalid={Boolean(errors.email)} />
+                <Input type="tel" value={form.phone} onChange={update("phone")} autoComplete="tel" inputMode="tel" className="text-[16px]" placeholder="0300 1234567" aria-invalid={Boolean(errors.phone)} />
               </Field>
             </div>
           </fieldset>
@@ -211,89 +268,99 @@ export default function CheckoutPage() {
           <fieldset className="rounded-2xl border border-line bg-white p-4 sm:p-6">
             <legend className="px-1 font-display text-[20px] font-extrabold text-navy">2. Delivery address</legend>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <Field label="Street address" required error={errors.address} className="sm:col-span-2">
-                <Input value={form.address} onChange={update("address")} autoComplete="street-address" placeholder="House, street, area" aria-invalid={Boolean(errors.address)} />
+              <Field label="Complete address" required error={errors.address} className="sm:col-span-2">
+                <Input className="text-[16px]" value={form.address} onChange={update("address")} autoComplete="street-address" placeholder="House no., street, area, landmark" aria-invalid={Boolean(errors.address)} />
               </Field>
               <Field label="City" required error={errors.city}>
-                <Select value={form.city} onChange={(event) => { update("city")(event); ecommerce.addShippingInfo(cart.lines, event.target.value); }} autoComplete="address-level2">
-                  {cities.map((city) => (
-                    <option key={city}>{city}</option>
+                <Input className="text-[16px]" list="checkout-cities" value={form.city} onChange={typeCity} onBlur={settleCity} autoComplete="address-level2" placeholder="e.g. Karachi" aria-invalid={Boolean(errors.city)} />
+                <datalist id="checkout-cities">
+                  {Object.keys(cityProvince).map((name) => (
+                    <option key={name} value={name} />
                   ))}
-                </Select>
+                </datalist>
               </Field>
-              <Field label="Province" required>
-                <Select value={form.province} onChange={update("province")} autoComplete="address-level1">
+              <Field label="Province" required error={errors.province}>
+                <Select className="text-[16px]" value={form.province} onChange={update("province")} autoComplete="address-level1" aria-invalid={Boolean(errors.province)}>
+                  <option value="">Choose</option>
                   {site.shipping.provinces.map((province) => (
                     <option key={province}>{province}</option>
                   ))}
                 </Select>
               </Field>
-              <Field label="Postal code (optional)">
-                <Input value={form.postalCode} onChange={update("postalCode")} autoComplete="postal-code" inputMode="numeric" />
-              </Field>
-              <Field label="Delivery instructions (optional)" hint="Gate number, landmark, best time to call.">
-                <Input value={form.instructions} onChange={update("instructions")} />
-              </Field>
             </div>
+            <details open={errors.email ? true : undefined} className="group mt-4 rounded-xl border border-line px-4">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[14px] font-semibold text-navy [&::-webkit-details-marker]:hidden">
+                Add more details (optional)
+                <PlusIcon className="size-4 transition-transform group-open:rotate-45" />
+              </summary>
+              <div className="grid gap-4 pb-4 sm:grid-cols-2">
+                <Field label="Email" error={errors.email}>
+                  <Input type="email" className="text-[16px]" value={form.email} onChange={update("email")} autoComplete="email" inputMode="email" aria-invalid={Boolean(errors.email)} />
+                </Field>
+                <Field label="Postal code">
+                  <Input className="text-[16px]" value={form.postalCode} onChange={update("postalCode")} autoComplete="postal-code" inputMode="numeric" />
+                </Field>
+                <Field label="Delivery instructions" hint="Gate number, landmark, best time to call.">
+                  <Input className="text-[16px]" value={form.instructions} onChange={update("instructions")} />
+                </Field>
+                <Field label="Order notes">
+                  <Textarea rows={2} className="text-[16px]" value={form.notes} onChange={update("notes")} placeholder="Gift message or anything we should know." />
+                </Field>
+              </div>
+            </details>
             <div className="mt-4 space-y-2 rounded-xl bg-tint px-4 py-3 text-[13px] text-navy">
-              <p>
-                {delivery.express ? `${form.city}: ${site.shipping.expressDays.toLowerCase()} delivery.` : `${form.city}: ${settings.shipping.estimatedDays}.`} Expected <strong>{formatDeliveryRange(delivery)}</strong>.
-              </p>
+              {city && (
+                <p>
+                  {delivery.express ? `${city}: ${site.shipping.expressDays.toLowerCase()} delivery.` : `Delivery to ${city}.`} Expected <strong>{formatDeliveryRange(delivery)}</strong>.
+                </p>
+              )}
               <DispatchCountdown />
             </div>
           </fieldset>
 
           <fieldset className="rounded-2xl border border-line bg-white p-4 sm:p-6">
             <legend className="px-1 font-display text-[20px] font-extrabold text-navy">3. Payment</legend>
-            <div className="mt-4 rounded-xl bg-coral-50 p-4 text-[14px] text-navy">
-              <p className="font-semibold">
-                {plan.advance <= 0
-                  ? "Nothing to pay now: you pay the full amount when your order arrives."
-                  : plan.balance > 0
-                    ? `Pay ${formatPrice(plan.advance)} (${plan.percent}%) now, and ${formatPrice(plan.balance)} when your order arrives.`
-                    : `Pay ${formatPrice(plan.advance)} now to confirm your order.`}
-              </p>
-              {plan.advance > 0 && (
+            {!cash && (
+              <div className="mt-4 rounded-xl bg-coral-50 p-4 text-[14px] text-navy">
+                <p className="font-semibold">{plan.balance > 0 ? `Pay ${formatPrice(plan.advance)} (${plan.percent}%) now, and ${formatPrice(plan.balance)} when your order arrives.` : `Pay ${formatPrice(plan.advance)} now to confirm your order.`}</p>
                 <p className="mt-1 text-ink">
-                  We do not offer cash on delivery for the full amount. Your order is confirmed and packed as soon as the advance is received; unpaid orders are cancelled after {site.payments.holdHours} hours.{" "}
+                  Your order is confirmed and packed as soon as the advance is received; unpaid orders are cancelled after {site.payments.holdHours} hours.{" "}
                   <Link to="/payment-policy" className="font-semibold text-teal hover:underline">How payment works</Link>
                 </p>
-              )}
-            </div>
+              </div>
+            )}
             {enabledMethods.length > 0 ? (
               <>
-                <p className="mt-5 text-[14px] font-semibold text-navy">Send the advance by</p>
+                {!cash && <p className="mt-5 text-[14px] font-semibold text-navy">Send the advance by</p>}
                 <div className="mt-2 grid gap-3">
                   {enabledMethods.map((method) => (
                     <Radio key={method.id} name="payment" value={method.id} label={method.label} description={method.description} checked={payment === method.id} onChange={() => { setForm({ ...form, payment: method.id }); sendPaymentInfo(method.id); }} />
                   ))}
                 </div>
-                <div className="mt-4 rounded-xl bg-tint p-4">
-                  <AccountDetails methodId={payment} />
-                  <p className="mt-3 text-[13px] text-ink">
-                    {plan.advance > 0
-                      ? `Place the order first, then send ${formatPrice(plan.advance)} and share the receipt ${site.contact.whatsapp ? "on WhatsApp" : "through the Contact page"} with your order number. The details are repeated on the next page.`
-                      : "The account details are repeated on the next page in case you prefer to pay before delivery."}
-                  </p>
-                </div>
+                {payment !== "cod" && (
+                  <div className="mt-4 rounded-xl bg-tint p-4">
+                    <AccountDetails methodId={payment} />
+                    <p className="mt-3 text-[13px] text-ink">
+                      Place the order first, then send {formatPrice(cash ? cart.totals.total : plan.advance)} and share the receipt {site.contact.whatsapp ? "on WhatsApp" : "through the Contact page"} with your order number. The details are repeated on the next page.
+                    </p>
+                  </div>
+                )}
               </>
             ) : (
               <p role="alert" className="mt-4 rounded-xl border border-coral/40 bg-white p-4 text-[14px] text-navy">
                 Online payment is being set up. Please {contactHint} to place this order.
               </p>
             )}
-            <Field label="Order notes (optional)" className="mt-4">
-              <Textarea rows={3} value={form.notes} onChange={update("notes")} placeholder="Gift message, product questions, anything we should know." />
-            </Field>
           </fieldset>
         </div>
 
         <div className="lg:sticky lg:top-24">
           <OrderSummary lines={cart.lines} totals={cart.totals} coupon={cart.coupon} />
           <Button type="submit" variant="navy" arrow className="mt-4 w-full" disabled={submitting || !payment}>
-            {submitting ? "Placing order…" : plan.advance > 0 ? `Place order · pay ${formatPrice(plan.advance)} advance` : "Place order"}
+            {submitting ? "Placing order…" : cash ? `Place order · ${formatPrice(cart.totals.total)}` : `Place order · pay ${formatPrice(plan.advance)} advance`}
           </Button>
-          <p className="mt-3 flex items-start gap-2 text-[12px] text-ink-light">
+          {payment === "cod" && <p className="mt-3 text-center text-[14px] font-semibold text-navy">You pay {formatPrice(cart.totals.total)} in cash on delivery.</p>}
+          <p className="mt-3 flex items-start gap-2 text-[12px] text-ink">
             <ShieldIcon className="mt-0.5 size-4 shrink-0 text-teal" />
             <span>
               Your details are used only to deliver this order. By placing it you agree to our <Link to="/terms" className="underline">terms</Link>.

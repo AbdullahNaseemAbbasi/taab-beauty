@@ -2,6 +2,7 @@
  * Products, categories and departments come from the live database, so items added or hidden
  * in the admin are reflected. Categories and departments with no products yet are left out. */
 import { readFileSync, existsSync, writeFileSync } from "node:fs";
+import { buildShopNav } from "../src/lib/shopNav.js";
 
 /* Netlify passes its variables in the environment; locally they live in .env. */
 if (existsSync(".env")) {
@@ -28,18 +29,24 @@ async function liveCatalogue() {
   };
   try {
     const [departments, categories, products] = await Promise.all([
-      get("departments?select=id&active=eq.true&order=sort_order"),
-      get("categories?select=id,department&active=eq.true&order=sort_order"),
-      get("products?select=slug,category_id,updated_at&active=eq.true&order=created_at"),
+      get("departments?select=id,name&active=eq.true&order=sort_order"),
+      get("categories?select=id,name,department&active=eq.true&order=sort_order"),
+      get("products?select=id,name,slug,category_id,subcategory,best_seller,updated_at&active=eq.true&order=created_at"),
     ]);
     const departmentIds = new Set(departments.map((row) => row.id));
     const visibleCategories = categories.filter((row) => departmentIds.has(row.department));
     const categoryIds = new Set(visibleCategories.map((row) => row.id));
     const visibleProducts = products.filter((row) => categoryIds.has(row.category_id));
-    const stocked = visibleCategories.filter((row) => visibleProducts.some((product) => product.category_id === row.id));
+    /* The same addresses the menus and buttons use. */
+    const nav = buildShopNav({
+      departments,
+      categories: visibleCategories.map((row) => ({ slug: row.id, name: row.name, department: row.department })),
+      products: visibleProducts.map((row) => ({ id: row.id, name: row.name, category: row.category_id, subcategory: row.subcategory })),
+    });
+    const stocked = new Set(visibleProducts.map((row) => visibleCategories.find((category) => category.id === row.category_id).department));
     return {
-      departments: departments.filter((row) => stocked.some((category) => category.department === row.id)).map((row) => row.id),
-      categories: stocked.map((row) => row.id),
+      sections: nav.departments.filter((row) => stocked.has(row.id)).flatMap((row) => [row.path, ...row.groups.flatMap((group) => [group.path, ...(group.types || []).map((type) => type.path)])]),
+      bestSellers: visibleProducts.some((row) => row.best_seller),
       products: visibleProducts.map((row) => ({ slug: row.slug, lastmod: row.updated_at?.slice(0, 10) })),
     };
   } catch (error) {
@@ -49,15 +56,14 @@ async function liveCatalogue() {
 }
 
 const live = await liveCatalogue();
-const catalogue = live || { departments: [], categories: [], products: [] };
+const catalogue = live || { sections: [], products: [] };
 
 const entries = [
   ["/", "daily", 1.0],
   ["/shop", "daily", 0.9],
-  ...catalogue.departments.map((id) => [`/department/${id}`, "weekly", 0.8]),
-  ...catalogue.categories.map((slug) => [`/shop/${slug}`, "weekly", 0.8]),
+  ...catalogue.sections.map((path) => [path, "weekly", 0.8]),
   ["/new-arrivals", "weekly", 0.7],
-  ["/best-sellers", "weekly", 0.7],
+  ...(catalogue.bestSellers ? [["/best-sellers", "weekly", 0.7]] : []),
   ...catalogue.products.map((product) => [`/product/${product.slug}`, "weekly", 0.7, product.lastmod]),
   ["/about", "monthly", 0.5],
   ["/contact", "monthly", 0.5],

@@ -1,4 +1,4 @@
-import { site, availablePaymentMethods } from "../config/site.js";
+import { site, onlinePaymentMethods } from "../config/site.js";
 import { formatPrice } from "./format.js";
 import { useCatalog } from "../catalog/CatalogProvider.jsx";
 
@@ -34,7 +34,7 @@ export function storeTextValues(settings) {
     /* Kept for texts saved in the database before {contactLine} existed; neutral when the detail is empty. */
     phone: site.contact.phone || "the number on our Contact page",
     address: site.contact.address || "Pakistan",
-    methods: availablePaymentMethods().map((method) => method.label).join(", ") || "bank transfer",
+    methods: onlinePaymentMethods().map((method) => method.label).join(", ") || "bank transfer",
   };
 }
 
@@ -42,9 +42,13 @@ export function fillText(text, values) {
   return String(text ?? "").replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
 }
 
-/* Returns a function that fills the placeholders with the live settings. */
+/*
+ * Returns a function that fills the placeholders with the live settings. A text can also be a pair
+ * { cod, advance }: the one that matches how the store takes payment is used ("" = leave it out).
+ */
 export function useStoreText() {
   const { settings } = useCatalog();
   const values = storeTextValues(settings);
-  return (text) => fillText(text, values);
+  const mode = settings.payments.advancePercent > 0 ? "advance" : "cod";
+  return (text) => fillText(text && typeof text === "object" ? text[mode] : text, values);
 }

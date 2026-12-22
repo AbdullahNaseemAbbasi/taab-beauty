@@ -30,12 +30,12 @@ function LinkColumn({ title, links }) {
 
 export default function Footer() {
   /* Reading the catalogue here re-renders the footer when departments or store details change. */
-  const { departments, settings } = useCatalog();
+  const { departments, products, settings } = useCatalog();
   const shopLinks = [
     { label: "All Products", to: "/shop" },
-    ...departments.map((department) => ({ label: department.name, to: `/department/${department.id}` })),
+    ...departments.map((department) => ({ label: department.name, to: department.path })),
     { label: "New Arrivals", to: "/new-arrivals" },
-    { label: "Best Sellers", to: "/best-sellers" },
+    ...(products.some((product) => product.bestSeller) ? [{ label: "Best Sellers", to: "/best-sellers" }] : []),
   ];
   const socials = socialOrder.filter((key) => site.social[key]);
   const percent = settings.payments.advancePercent;
@@ -98,7 +98,7 @@ export default function Footer() {
         <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 text-[12px] text-white/70 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} {site.legalName}. All rights reserved.</p>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
-            <span>{percent >= 100 ? "Advance payment" : percent <= 0 ? "Pay on delivery" : `${percent}% advance, ${100 - percent}% on delivery`}</span>
+            {percent > 0 && <span>{percent >= 100 ? "Advance payment" : `${percent}% advance, ${100 - percent}% on delivery`}</span>}
             {methods.map((method) => (
               <span key={method.id}>{method.label}</span>
             ))}

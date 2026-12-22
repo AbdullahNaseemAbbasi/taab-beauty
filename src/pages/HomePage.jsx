@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import useSeo from "../hooks/useSeo.js";
 import Button from "../components/ui/Button.jsx";
@@ -13,8 +13,6 @@ import { organizationSchema, websiteSchema } from "../lib/schema.js";
 import { useStore } from "../store/StoreProvider.jsx";
 import { useCatalog } from "../catalog/CatalogProvider.jsx";
 
-const FEED_STEP = 12;
-
 /* "Clothing, Beauty and Appliances" from the department names. */
 function listNames(names) {
   if (names.length <= 1) return names.join("");
@@ -25,7 +23,6 @@ export default function HomePage() {
   useSeo({ path: "/", jsonLd: [organizationSchema(), websiteSchema()] });
   const { recent } = useStore();
   const { products, brands, departments, departmentOf, settings } = useCatalog();
-  const [feedSize, setFeedSize] = useState(FEED_STEP);
   const percent = settings.payments.advancePercent;
   const names = departments.map((department) => department.name);
   const order = departments.map((department) => department.id);
@@ -42,7 +39,7 @@ export default function HomePage() {
       {
         id: "store",
         label: site.name,
-        eyebrow: names.join(" · "),
+        eyebrow: percent <= 0 ? "Cash on Delivery" : names.join(" · "),
         title: "Good things,",
         accent: "delivered home.",
         text: `${listNames(names)}, chosen with care and checked before they ship. ${percent >= 100 ? "Pay in advance to confirm your order." : percent <= 0 ? "Pay when your order arrives." : `Pay ${percent}% in advance and the rest when your order arrives.`}`,
@@ -59,7 +56,7 @@ export default function HomePage() {
         text: department.description,
         image: department.image,
         imageAlt: department.name,
-        primary: { label: `${stocked.includes(department) ? "Shop" : "Explore"} ${department.name}`, to: `/department/${department.id}` },
+        primary: { label: `${stocked.includes(department) ? "Shop" : "Explore"} ${department.name}`, to: department.path },
         secondary: hasNewArrivals ? { label: "New arrivals", to: "/new-arrivals" } : undefined,
       })),
     ],
@@ -67,12 +64,22 @@ export default function HomePage() {
   );
 
   /* Short lists take turns between departments so the page shows a bit of everything. */
-  const bestSellers = interleaveBy(sortProducts(products.filter((product) => product.bestSeller), "rating"), departmentOf, order).slice(0, 12);
-  const newArrivals = interleaveBy(sortProducts(products.filter((product) => product.newArrival), "newest"), departmentOf, order).slice(0, 8);
-  const feed = useMemo(() => interleaveBy(sortProducts(products, "featured"), departmentOf, order), [products, departmentOf, order.join()]);
+  const pick = (list, sort, limit) => interleaveBy(sortProducts(list, sort), departmentOf, order).slice(0, limit);
+  const bestSellers = pick(products.filter((product) => product.bestSeller), "rating", 12);
+  const newArrivals = pick(products.filter((product) => product.newArrival), "newest", 8);
+  const featured = pick(products.filter((product) => product.featured), "featured", 8);
 
   return (
     <>
+      {/* The four departments come first, so shoppers reach any of them without opening the menu. */}
+      {products.length > 0 && (
+        <section className="bg-white pt-3 pb-5 sm:py-6">
+          <div className="wrap">
+            <DepartmentGrid />
+          </div>
+        </section>
+      )}
+
       <HeroCarousel slides={slides} />
 
       <section className="bg-white py-6 sm:py-8">
@@ -81,11 +88,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {products.length > 0 ? (
-        <Section eyebrow="Shop by category" title="Everything we carry, at a glance." subtitle="Tap a category to see all of it." bg="white" className="!pt-8 lg:!pt-10">
-          <CategoryCollage />
-        </Section>
-      ) : (
+      {products.length === 0 && (
         <Section eyebrow="Coming soon" title="Our products are on their way." subtitle="We are adding them to the store now. Message us if you are looking for something, or subscribe below to hear when they arrive." bg="tint">
           <div className="flex flex-wrap justify-center gap-3">
             {whatsapp && (
@@ -100,9 +103,23 @@ export default function HomePage() {
         </Section>
       )}
 
-      <Section eyebrow="Shop by department" title="Many departments, one checkout." subtitle={`${listNames(names)} in a single order, with one delivery fee and one parcel to track.`} bg={products.length ? "tint" : "white"}>
-        <DepartmentGrid />
-      </Section>
+      {newArrivals.length > 0 && (
+        <Section eyebrow="New arrivals" title="Just added." action={{ label: "See all new arrivals", to: "/new-arrivals" }} align="left" bg="tint">
+          <ProductGrid products={newArrivals} listName="home_new_arrivals" />
+        </Section>
+      )}
+
+      {featured.length > 0 && (
+        <Section eyebrow="Featured products" title="Picked for you." action={{ label: "Shop all products", to: "/shop" }} align="left" bg="white">
+          <ProductGrid products={featured} listName="home_featured" />
+        </Section>
+      )}
+
+      {products.length > 0 && (
+        <Section eyebrow="Shop by category" title="Everything we carry, at a glance." subtitle="Tap a category to see all of it." bg="tint">
+          <CategoryCollage />
+        </Section>
+      )}
 
       {bestSellers.length > 0 && (
         <Section eyebrow="Best sellers" title="Our most popular picks." action={{ label: "View all best sellers", to: "/best-sellers" }} align="left" bg="white">
@@ -114,34 +131,15 @@ export default function HomePage() {
         const own = products.filter((product) => departmentOf(product) === department.id);
         const picks = interleaveBy(sortProducts(own, "featured"), (product) => product.category).slice(0, 10);
         return (
-          <Section key={department.id} eyebrow={department.name} title={department.tagline || department.name} action={{ label: `All ${department.name}`, to: `/department/${department.id}` }} align="left" bg={index % 2 === 0 ? "tint" : "white"}>
+          <Section key={department.id} eyebrow={department.name} title={department.tagline || department.name} action={{ label: `All ${department.name}`, to: department.path }} align="left" bg={index % 2 === 0 ? "tint" : "white"}>
             <ProductCarousel products={picks} listName={`home_${department.id}`} />
           </Section>
         );
       })}
 
-      {newArrivals.length > 0 && (
-        <Section eyebrow="New arrivals" title="Fresh this month." action={{ label: "See all new arrivals", to: "/new-arrivals" }} align="left" bg={stocked.length % 2 === 0 ? "tint" : "white"}>
-          <ProductGrid products={newArrivals} listName="home_new_arrivals" />
-        </Section>
-      )}
-
       {recent.length > 0 && (
         <Section eyebrow="Still thinking about this?" title="Recently viewed." bg="tint" align="left">
           <ProductCarousel products={recent} listName="home_recently_viewed" />
-        </Section>
-      )}
-
-      {feed.length > 0 && (
-        <Section eyebrow="Explore" title="A bit of everything." subtitle="Picked from every department, mixed up." bg="white">
-          <ProductGrid products={feed.slice(0, feedSize)} listName="home_feed" />
-          {feedSize < feed.length && (
-            <div className="mt-8 text-center">
-              <button type="button" onClick={() => setFeedSize((size) => size + FEED_STEP)} className="inline-flex h-[52px] items-center rounded-full border-2 border-navy px-8 text-[15px] font-semibold text-navy transition-colors hover:bg-navy hover:text-white">
-                Show more products
-              </button>
-            </div>
-          )}
         </Section>
       )}
 

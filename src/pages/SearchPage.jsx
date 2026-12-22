@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import useSeo from "../hooks/useSeo.js";
 import { PageHeader } from "../components/sections/Sections.jsx";
 import { ProductGrid } from "../components/product/ProductGrid.jsx";
+import InfiniteProductGrid from "../components/product/InfiniteProductGrid.jsx";
 import { EmptyState } from "../components/ui/Feedback.jsx";
 import { SearchIcon } from "../components/ui/Icons.jsx";
 import { searchProducts } from "../lib/catalog.js";
@@ -33,7 +34,7 @@ export default function SearchPage() {
       <PageHeader title={query ? `Results for “${query}”` : "Search"} description={query ? `${results.length} product${results.length === 1 ? "" : "s"} found` : "Type a product or brand to search."} />
       <section className="wrap py-10">
         {results.length ? (
-          <ProductGrid products={results} listName="search_results" eagerCount={4} />
+          <InfiniteProductGrid products={results} listKey={`search|${query}`} listName="search_results" eagerCount={4} />
         ) : (
           <>
             <EmptyState

@@ -21,8 +21,8 @@
 - Storefront: Naz & CO with three departments to start (Clothing, Beauty, Appliances, in that order everywhere on the site), 11 categories. Mobile-first (320 to 2560 px), bag, guest checkout, wishlist, compare, search, FAQ, policies.
 - Home page: hero that slides sideways by itself every 4 seconds (one slide per department, each with its photo), every category shown with two product photos, department cards, best sellers, a row per department and a mixed product feed.
 - **Everything is managed from the admin panel and shows on the site straight away, without a refresh:** departments, categories, brands, products, prices, stock, sizes, photos, delivery fee, payment accounts, advance percentage, phone, WhatsApp, email, address, social links and the announcement bar.
-- **Payment: no cash on delivery.** The customer pays an advance (50% now, changeable in Settings) by bank transfer, Easypaisa or JazzCash and the rest on delivery. Orders wait as "Awaiting advance" until you confirm the payment.
-- Policies written for this model: Payment & Advance, Shipping, Returns & Warranty, Privacy, Terms. The percentages and fees in them follow your settings.
+- **Payment: Cash on Delivery.** The customer pays the full amount when the parcel arrives; bank transfer and wallets are optional. Rows about the advance below apply to older orders, or if Cash on Delivery is switched off in Settings.
+- Policies written for this model: Payment, Shipping, Returns & Warranty, Privacy, Terms. The percentages and fees in them follow your settings.
 - Customer accounts (`/account`), order tracking by order number + phone, coupons and creator codes, back-in-stock alerts, abandoned-checkout follow-up, analytics, SEO, PWA.
 - Admin panel (`/admin`): dashboard, orders, products, catalogue, customers, reviews, inbox, coupons, analytics, settings. Works on a phone. New orders appear live and ring your phone through the ntfy app.
 - Logo: your N monogram and wordmark as vector in the site colours, with the wordmark changed to "Naz & CO".

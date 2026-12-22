@@ -13,7 +13,7 @@ function buildSettings(shipping = {}) {
       estimatedDays: shipping.estimated_days ?? site.shipping.estimatedDays,
     },
     /* Snapshots of the values merged into `site`, so components re-render when they change. */
-    payments: { advancePercent: site.payments.advancePercent, holdHours: site.payments.holdHours, methods: site.payments.methods },
+    payments: { codEnabled: site.payments.codEnabled, advancePercent: site.payments.advancePercent, holdHours: site.payments.holdHours, methods: site.payments.methods },
     contact: { ...site.contact, ...site.social, announcement: site.announcement.message },
   };
 }

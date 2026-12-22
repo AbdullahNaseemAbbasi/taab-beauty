@@ -6,7 +6,7 @@ import Button from "../components/ui/Button.jsx";
 import RatingStars from "../components/ui/RatingStars.jsx";
 import { Price, Badge } from "../components/ui/Typography.jsx";
 import { Breadcrumbs, QuantityStepper, Accordion } from "../components/ui/Navigation.jsx";
-import { HeartIcon, ShareIcon, WhatsAppIcon, TruckIcon, ShieldIcon, RefreshIcon, CompareIcon, CheckIcon } from "../components/ui/Icons.jsx";
+import { HeartIcon, ShareIcon, WhatsAppIcon, TruckIcon, ShieldIcon, RefreshIcon, CompareIcon, CheckIcon, CashIcon } from "../components/ui/Icons.jsx";
 import ProductGallery from "../components/product/ProductGallery.jsx";
 import ReviewSection from "../components/product/ReviewSection.jsx";
 import StockAlertForm from "../components/product/StockAlertForm.jsx";
@@ -79,7 +79,7 @@ function StockStatus({ stock }) {
 export default function ProductPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { products, productBySlug, categoryBySlug, reviews, settings, updateProduct } = useCatalog();
+  const { products, productBySlug, categoryBySlug, departmentById, groupOf, reviews, settings, updateProduct } = useCatalog();
   const product = productBySlug[slug] || null;
   const { addToCart, isWishlisted, toggleWishlist, toggleCompare, isCompared, addRecent, recent, toast, setUI } = useStore();
   const [variantId, setVariantId] = useState(() => product?.variants?.options.find((option) => option.stock > 0)?.id || null);
@@ -87,7 +87,10 @@ export default function ProductPage() {
 
   const category = product ? categoryBySlug[product.category] : null;
   const productReviews = product ? reviewsForProduct(reviews, product.id) : [];
-  const crumbs = product ? [{ label: "Shop", to: "/shop" }, { label: category?.name || product.category, to: `/shop/${product.category}` }, { label: product.name, to: `/product/${product.slug}` }] : [];
+  const department = category ? departmentById[category.department] : null;
+  const group = product ? groupOf(product) : null;
+  const crumbs = product ? [{ label: "Shop", to: "/shop" }, ...[department, group].filter(Boolean).map((entry) => ({ label: entry.name, to: entry.path })), { label: product.name, to: `/product/${product.slug}` }] : [];
+  const cash = settings.payments.advancePercent <= 0;
   const threshold = formatPrice(settings.shipping.freeShippingThreshold);
 
   /* An unknown slug renders NotFoundPage; this page's tags run after the child's, so they must say noindex too. */
@@ -185,7 +188,7 @@ export default function ProductPage() {
       title: "Shipping & returns",
       content: (
         <p>
-          Dispatched the same day when the advance arrives before 2pm. {settings.shipping.estimatedDays} across Pakistan, next business day in {site.shipping.expressCities.join(", ")}. Free delivery over {threshold}.{" "}
+          {cash ? "Cash on Delivery available. Orders confirmed before 2pm are dispatched the same day." : "Dispatched the same day when the advance arrives before 2pm."} {settings.shipping.estimatedDays} across Pakistan, next business day in {site.shipping.expressCities.join(", ")}. Free delivery over {threshold}.{" "}
           {isBeauty ? "Unopened products can be returned within 7 days." : "Unused items in their original packaging can be returned within 7 days, and anything that arrives faulty is replaced."}
         </p>
       ),
@@ -222,7 +225,16 @@ export default function ProductPage() {
           <div className="mt-6 space-y-5">
             <VariantSelector product={product} value={variantId} onChange={setVariantId} />
             {stock <= 0 && <StockAlertForm product={product} variant={product.variants?.options.find((option) => option.id === variantId) || null} />}
-            {stock > 0 && <DispatchCountdown />}
+            {stock > 0 && (
+              <div className="space-y-2">
+                {cash && (
+                  <p className="flex items-center gap-2 text-[14px] font-semibold text-navy">
+                    <CashIcon className="size-5 shrink-0 text-teal" /> Cash on Delivery available
+                  </p>
+                )}
+                <DispatchCountdown />
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-3">
               <QuantityStepper value={quantity} min={1} max={Math.max(Math.min(stock, MAX_LINE_QUANTITY), 1)} onChange={setQuantity} />
               <Button variant="navy" onClick={() => add(true)} disabled={stock <= 0} className="flex-1 sm:min-w-[200px] sm:flex-none">
@@ -271,7 +283,7 @@ export default function ProductPage() {
       </div>
 
       {related.length > 0 && (
-        <Section eyebrow="You may also like" title={`More from ${category?.name || product.category}.`} action={{ label: `All ${category?.name || product.category}`, to: `/shop/${product.category}` }} align="left" bg="white">
+        <Section eyebrow="You may also like" title={`More from ${(group || department).name}.`} action={{ label: `All ${(group || department).name}`, to: (group || department).path }} align="left" bg="white">
           <ProductCarousel products={related} listName="related_products" />
         </Section>
       )}

@@ -1,16 +1,15 @@
 import { Link } from "react-router-dom";
 import Overlay from "../ui/Modal.jsx";
 import Logo from "../Logo.jsx";
-import { departmentLinks } from "./MegaMenu.jsx";
 import { ChevronRightIcon, HeartIcon, PackageIcon, UserIcon, WhatsAppIcon } from "../ui/Icons.jsx";
 import { useCatalog } from "../../catalog/CatalogProvider.jsx";
-import { site } from "../../config/site.js";
+import { site, helpLinks } from "../../config/site.js";
 import { useStore } from "../../store/StoreProvider.jsx";
 import { ecommerce } from "../../analytics/ecommerce.js";
 
 export default function MobileMenu() {
   const { ui, setUI } = useStore();
-  const { departments, stockedCategories, collections } = useCatalog();
+  const { departments, collections, products } = useCatalog();
   const close = () => setUI({ menuOpen: false });
 
   return (
@@ -29,21 +28,21 @@ export default function MobileMenu() {
                 </summary>
                 <ul className="pb-3 pl-6">
                   <li>
-                    <Link to={`/department/${department.id}`} onClick={close} className="block py-2 text-[15px] font-semibold text-teal">
+                    <Link to={department.path} onClick={close} className="block py-2 text-[15px] font-semibold text-teal">
                       All {department.name}
                     </Link>
                   </li>
-                  {departmentLinks(department, stockedCategories).map((link) => (
-                    <li key={link.to}>
-                      <Link to={link.to} onClick={close} className="block py-2 text-[15px] text-ink">
-                        {link.label}
+                  {department.groups.map((group) => (
+                    <li key={group.path}>
+                      <Link to={group.path} onClick={close} className="block py-2 text-[15px] text-ink">
+                        {group.name}
                       </Link>
                     </li>
                   ))}
                 </ul>
               </details>
             ))}
-            {Object.values(collections).map((collection) => (
+            {Object.values(collections).filter((collection) => products.some(collection.filter)).map((collection) => (
               <Link key={collection.slug} to={`/${collection.slug}`} onClick={close} className="block px-3 py-3.5 text-[16px] font-semibold text-navy">
                 {collection.name}
               </Link>
@@ -63,6 +62,17 @@ export default function MobileMenu() {
             </Link>
           ))}
         </div>
+
+        {/* Long product lists put the footer far away, so its help links are here as well. */}
+        <ul className="mx-5 mt-4 grid grid-cols-2 gap-x-3">
+          {[{ label: "About Us", to: "/about" }, ...helpLinks.filter((link) => link.to !== "/track-order"), { label: "Privacy Policy", to: "/privacy-policy" }].map((link) => (
+            <li key={link.to}>
+              <Link to={link.to} onClick={close} className="block py-2 text-[14px] text-ink">
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
 
         {site.social.whatsapp ? (
           <a

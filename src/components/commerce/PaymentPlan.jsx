@@ -2,8 +2,8 @@ import { site, splitPayment } from "../../config/site.js";
 import { formatPrice } from "../../lib/format.js";
 
 /*
- * No cash on delivery: an advance confirms the order and the balance is paid
- * on delivery. These helpers and blocks show that split wherever money appears.
+ * What is due now and what is due on delivery. A cash-on-delivery order has no advance; orders placed
+ * while an advance was required keep the split saved on them.
  */
 export const paymentStatusLabels = {
   pending: "Awaiting advance",
@@ -15,13 +15,19 @@ export const paymentStatusLabels = {
 
 export const paymentStatusLabel = (status) => paymentStatusLabels[status] || status;
 
+/* The payment line of one order: on an order without an advance, "pending" means the courier collects it. */
+export function orderPaymentLabel({ payment, paymentStatus, advance }) {
+  if (paymentStatus !== "pending" || advance?.amount > 0) return paymentStatusLabel(paymentStatus);
+  return payment === "cod" ? "Cash on delivery" : "Online payment not received yet";
+}
+
 /* The split saved on an order, or (for a bag that is not an order yet) the split from the current setting. */
 export function paymentPlan(total, saved) {
   if (saved && Number.isFinite(saved.amount)) return { percent: saved.percent, advance: saved.amount, balance: saved.balance ?? Math.max(total - saved.amount, 0) };
   return splitPayment(total);
 }
 
-/* Where to send the advance for one payment method. */
+/* The account to pay into for one online method. */
 export function AccountDetails({ methodId, className = "" }) {
   const method = site.payments.methods.find((entry) => entry.id === methodId);
   if (!method || !method.accountNumber) return null;
@@ -41,7 +47,7 @@ export function AccountDetails({ methodId, className = "" }) {
   );
 }
 
-/* "Pay now" and "Pay on delivery" rows for a summary list. */
+/* "Pay now" and "Pay on delivery" rows for a summary list; nothing to split when no advance is due. */
 export function PaymentSplitRows({ plan }) {
   if (!plan || plan.advance <= 0) return null;
   const full = plan.balance <= 0;

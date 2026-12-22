@@ -58,6 +58,7 @@ const TEST_COUPONS = [
 ];
 const couponsReady = service ? !(await service.from("coupons").upsert(TEST_COUPONS)).error : false;
 const { data: paymentsRow } = await db.from("settings").select("value").eq("key", "payments").single();
+const cashOnDelivery = paymentsRow?.value?.cod_enabled === true;
 
 let originalPayments = null;
 let staff = null;
@@ -132,8 +133,8 @@ try {
     check("server-side pricing", order.totals.subtotal === expectedSubtotal, `${order.totals.subtotal} vs ${expectedSubtotal}`);
     check("coupon applied server-side", order.totals.discount === (couponsReady ? Math.round(expectedSubtotal * 0.1) : 0), `${order.totals.discount}`);
     check("shipping fee below threshold", order.totals.shipping === 250, `${order.totals.shipping}`);
-    const percent = (originalPayments || paymentsRow?.value)?.advance_percent ?? 50;
-    check("order waits for the advance", order.status === "created" && order.paymentStatus === "pending", `${order.status}, ${order.paymentStatus}`);
+    const percent = cashOnDelivery ? 0 : (originalPayments || paymentsRow?.value)?.advance_percent ?? 50;
+    check("a new order starts unpaid", order.status === "created" && order.paymentStatus === "pending", `${order.status}, ${order.paymentStatus}`);
     check(
       "advance and balance follow the setting",
       order.advance?.percent === percent && order.advance.amount === Math.ceil((order.totals.total * percent) / 100) && order.advance.amount + order.advance.balance === order.totals.total,
@@ -154,11 +155,21 @@ try {
 
   const { error: oversell } = await db.rpc("place_order", { p_payload: { ...payload, lines: [{ productId: variantProduct.id, variantId: soldOutOption, quantity: 1 }] } });
   check("sold-out variant is rejected", Boolean(oversell), oversell?.message);
-  const { error: codError } = await db.rpc("place_order", { p_payload: { ...oneItem, payment: "cod" } });
-  check("cash on delivery is refused", Boolean(codError), codError?.message);
   const offMethod = (originalPayments || paymentsRow?.value)?.methods?.find((method) => !method.enabled)?.id || "card";
   const { error: offMethodError } = await db.rpc("place_order", { p_payload: { ...oneItem, payment: offMethod } });
   check(`a switched-off or unknown payment method (${offMethod}) is refused`, Boolean(offMethodError), offMethodError?.message);
+  if (cashOnDelivery) {
+    const cashPayload = { ...oneItem, payment: "cod", clientRef: `smoke-${Date.now()}-reference` };
+    const { data: cash, error: cashError } = await db.rpc("place_order", { p_payload: cashPayload });
+    if (cash) placedIds.add(cash.id);
+    check("cash on delivery needs no advance", !cashError && cash?.advance?.amount === 0 && cash.advance.balance === cash.totals.total, cashError?.message || JSON.stringify(cash?.advance));
+    const { data: again } = await db.rpc("place_order", { p_payload: cashPayload });
+    if (again) placedIds.add(again.id);
+    check("sending the same checkout twice gives one order", Boolean(cash) && again?.id === cash.id, `${cash?.id}, ${again?.id}`);
+  } else {
+    const { error: cashError } = await db.rpc("place_order", { p_payload: { ...oneItem, payment: "cod" } });
+    check("cash on delivery is refused while it is switched off", Boolean(cashError), cashError?.message);
+  }
 
   const { data: departmentRows } = await db.from("departments").select("id");
   const { data: categoryCheck } = await db.from("categories").select("id, department");
@@ -313,8 +324,8 @@ try {
       check("payment failed returns the stock", s4 === s3 + 1, `${s3} -> ${s4}`);
     }
 
-    /* Unpaid orders are cancelled after the hold period (simulated by back-dating one). */
-    if (service) {
+    /* Orders waiting for an advance are cancelled after the hold period (simulated by back-dating one); Cash on Delivery orders never are. */
+    if (service && !cashOnDelivery) {
       const { data: unpaid, error: unpaidError } = await db.rpc("place_order", { p_payload: oneItem });
       if (unpaid) placedIds.add(unpaid.id);
       const before = (await stockOf(simple.id)).stock;

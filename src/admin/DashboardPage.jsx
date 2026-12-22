@@ -93,12 +93,14 @@ export default function DashboardPage() {
           const purchases = s.funnel?.purchase || s.orders;
           /* Revenue leaves out returned and refunded orders, so the average divides by the orders it counts (revenue_orders when the database provides it). */
           const revenueOrders = s.revenue_orders ?? s.orders;
+          /* Cash orders to check with the customer, plus orders still waiting for their advance. */
+          const toConfirm = (s.to_confirm || 0) + (s.awaiting_payment || 0);
           return (
             <>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <Stat label="Revenue" value={formatPrice(s.revenue)} hint={`${s.orders} order${s.orders === 1 ? "" : "s"}`} tone="teal" />
                 <Stat label="Average order" value={formatPrice(revenueOrders ? Math.round(s.revenue / revenueOrders) : 0)} hint="Revenue ÷ orders" />
-                <Stat label="Open orders" value={s.pending} hint={s.awaiting_payment ? `${s.awaiting_payment} awaiting the advance` : "To pack or ship"} tone={s.pending ? "coral" : "navy"} />
+                <Stat label="Open orders" value={s.pending} hint={toConfirm ? `${toConfirm} to confirm` : "To pack or ship"} tone={s.pending ? "coral" : "navy"} />
                 <Stat label="Conversion" value={percent(purchases, s.sessions)} hint={`${(s.sessions || 0).toLocaleString()} visitors`} />
               </div>
 
@@ -106,7 +108,7 @@ export default function DashboardPage() {
                 <Card title="Needs attention">
                   <div className="flex flex-wrap gap-2">
                     {s.pending > 0 && <Link to="/admin/orders?filter=open" className="rounded-full bg-coral px-4 py-2 text-[13px] font-semibold text-white hover:bg-coral-600">{s.pending} open order{s.pending === 1 ? "" : "s"}</Link>}
-                    {s.awaiting_payment > 0 && <Link to="/admin/orders?filter=awaiting" className="rounded-full bg-gold px-4 py-2 text-[13px] font-semibold text-navy">{s.awaiting_payment} order{s.awaiting_payment === 1 ? "" : "s"} awaiting the advance</Link>}
+                    {toConfirm > 0 && <Link to="/admin/orders?filter=awaiting" className="rounded-full bg-gold px-4 py-2 text-[13px] font-semibold text-navy">{toConfirm} order{toConfirm === 1 ? "" : "s"} to confirm</Link>}
                     {s.pending_reviews > 0 && <Link to="/admin/reviews" className="rounded-full bg-navy px-4 py-2 text-[13px] font-semibold text-white">{s.pending_reviews} review{s.pending_reviews === 1 ? "" : "s"} to approve</Link>}
                     {s.new_messages > 0 && <Link to="/admin/inbox" className="rounded-full bg-teal px-4 py-2 text-[13px] font-semibold text-white">{s.new_messages} new message{s.new_messages === 1 ? "" : "s"}</Link>}
                     {s.low_stock.length > 0 && <Link to="/admin/products?filter=low" className="rounded-full border border-coral px-4 py-2 text-[13px] font-semibold text-coral">{s.low_stock.length} product{s.low_stock.length === 1 ? "" : "s"} low on stock</Link>}
@@ -168,7 +170,7 @@ export default function DashboardPage() {
                 <Stat label="New customers" value={s.new_customers} hint="In this period" />
                 <Stat label="Repeat customers" value={s.repeat_customers} hint="Ordered twice or more" tone="success" />
                 <Stat label="WhatsApp clicks" value={s.funnel?.whatsapp_click || 0} hint="From the storefront" />
-                <Stat label="Balance to collect" value={formatPrice(s.balance_due || 0)} hint={`${formatPrice(s.advance_collected || 0)} received in this period`} />
+                <Stat label="To collect on delivery" value={formatPrice(s.balance_due || 0)} hint={`${formatPrice(s.advance_collected || 0)} received in this period`} />
               </div>
             </>
           );

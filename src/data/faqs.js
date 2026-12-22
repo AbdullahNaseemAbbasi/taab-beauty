@@ -6,17 +6,16 @@ export const faqs = [
   {
     category: "Payment",
     items: [
-      { question: "Do you offer cash on delivery?", answer: "Not for the full amount. You pay {advancePercent} in advance to confirm the order and the remaining {balancePercent} to the courier when it arrives." },
-      { question: "How do I pay the advance?", answer: "Place your order, then send the advance by one of the methods shown at checkout ({methods}) to the account on your order page, and share the receipt on WhatsApp with your order number. Your order is confirmed as soon as we see the payment." },
-      { question: "What if I do not pay the advance?", answer: "We hold your items for {holdHours}. If the advance has not arrived by then, the order is cancelled automatically and nothing is owed." },
-      { question: "Will I get my advance back if I cancel?", answer: "Yes. If you cancel before the order is dispatched, the advance is refunded in full within 3 working days. The Payment policy explains what happens after dispatch." },
-      { question: "Is it safe to pay in advance?", answer: "Pay only into the account shown on this website, and keep your receipt. We never ask for a card PIN, a one-time password or your wallet password." },
+      { question: "Do you offer cash on delivery?", answer: "Yes, anywhere we deliver in Pakistan. You pay nothing in advance: place your order and pay the courier in cash when it arrives." },
+      { question: "Can I pay online instead?", answer: "Yes, if you prefer. Choose one of the online methods at checkout ({methods}), send the total to the account on your order page and share the receipt on WhatsApp with your order number." },
+      { question: "What if I paid online and then cancel?", answer: "If you cancel before the order is dispatched, everything you paid is refunded within 3 working days." },
+      { question: "Is it safe to pay online?", answer: "Pay only into the account shown on this website, and keep your receipt. We never ask for a card PIN, a one-time password or your wallet password." },
     ],
   },
   {
     category: "Orders & Delivery",
     items: [
-      { question: "How long does delivery take?", answer: "Orders are dispatched once the advance is received: the same day if it arrives before 2pm, otherwise the next working day. Karachi deliveries arrive the next business day. Lahore, Islamabad and other major cities take 2 to 3 business days; remote areas can take up to 5." },
+      { question: "How long does delivery take?", answer: "Orders confirmed before 2pm are dispatched the same day, otherwise the next working day. Karachi deliveries arrive the next business day. Lahore, Islamabad and other major cities take 2 to 3 business days; remote areas can take up to 5." },
       { question: "How much is delivery?", answer: "Delivery is free on orders over {freeOver}. Below that, a flat {fee} applies anywhere in Pakistan, however many departments you order from." },
       { question: "Can I track my order?", answer: "Yes. Enter your order number and phone number on the Tracking page to see the payment status, the courier, the tracking number and the latest update." },
       { question: "Can I change or cancel my order?", answer: "You can change or cancel an order any time before it is dispatched. Message us on WhatsApp with your order number." },

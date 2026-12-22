@@ -47,7 +47,8 @@ export async function validateCoupon(code, subtotal) {
 
 /* ---------------------------------------------------------- place order */
 /* lines: enriched cart lines. */
-export async function placeOrder({ customer, lines, coupon, payment, notes }) {
+/* `clientRef` names one checkout: sending it twice returns the same order instead of making another. */
+export async function placeOrder({ customer, lines, coupon, payment, notes, clientRef }) {
   if (!isLive) throw new Error("We could not place your order. Please try again or message us on WhatsApp.");
   const payload = {
     customer,
@@ -55,6 +56,7 @@ export async function placeOrder({ customer, lines, coupon, payment, notes }) {
     notes: notes || "",
     couponCode: coupon?.code || null,
     attribution: attributionForOrder(),
+    clientRef,
     lines: lines.map((line) => ({ productId: line.product.id, variantId: line.variantId || null, quantity: line.quantity })),
   };
   const { data: order, error } = await supabase.rpc("place_order", { p_payload: payload });

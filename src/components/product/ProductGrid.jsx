@@ -2,14 +2,22 @@ import { useEffect, useRef } from "react";
 import ProductCard from "./ProductCard.jsx";
 import { ChevronLeftIcon, ChevronRightIcon } from "../ui/Icons.jsx";
 import { ecommerce } from "../../analytics/ecommerce.js";
+import { BATCH_SIZE } from "../../hooks/useBatches.js";
+
+/* A list counts as viewed once: products added to its end while scrolling don't record it again. */
+const firstProducts = (products) =>
+  products
+    .slice(0, BATCH_SIZE)
+    .map((product) => product.id)
+    .join(",");
 
 export function ProductGrid({ products, listName = "product_grid", columns = "lg:grid-cols-4", eagerCount = 0 }) {
   useEffect(() => {
     if (products.length) ecommerce.viewItemList(products, listName);
-  }, [listName, products.map((product) => product.id).join(",")]);
+  }, [listName, firstProducts(products)]);
 
   return (
-    <div className={`grid grid-cols-2 gap-4 sm:gap-6 ${columns}`}>
+    <div className={`grid grid-cols-2 gap-3 sm:gap-6 ${columns}`}>
       {products.map((product, index) => (
         <ProductCard key={product.id} product={product} listName={listName} eager={index < eagerCount} />
       ))}

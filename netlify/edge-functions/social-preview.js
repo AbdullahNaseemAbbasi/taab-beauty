@@ -7,6 +7,8 @@
  * price and photo from the database, and answers 404 for a product or category that
  * doesn't exist so it isn't indexed. Visitors' browsers are passed straight through.
  */
+import { findBySlug, sectionByDepartment, sections, shortAddresses, shortSlug } from "../../src/lib/shopNav.js";
+
 const CRAWLERS = /facebookexternalhit|facebookcatalog|meta-externalagent|whatsapp|instagram|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|pinterest|skypeuripreview|viber|snapchat|tiktok|redditbot|embedly|googlebot|bingbot|applebot|duckduckbot|yandex/i;
 const BURST = "https://burst.shopifycdn.com/photos";
 
@@ -43,7 +45,32 @@ async function fetchRow(table, filter, select) {
   return rows[0] || MISSING;
 }
 
+/* A section, category or type from the shop navigation: its own name and text, with a photo of what it sells. */
+async function describeShop({ department, group, type }, origin) {
+  const row = await fetchRow("departments", `id=eq.${department.department}&active=eq.true`, "tagline,description,image");
+  if (!row || row === MISSING) return row;
+  let image = row.image;
+  if (group) {
+    const kinds = type ? `&subcategory=in.(${type.subcategories.map((name) => `"${encodeURIComponent(name)}"`).join(",")})` : "";
+    const product = await fetchRow("products", `active=eq.true&category_id=in.(${group.categories.join(",")})${kinds}&order=featured.desc,name`, "images");
+    image = product?.images?.[0] || image;
+  }
+  const shown = type || group || department;
+  return {
+    title: `${shown.title || shown.name} · Shop online in Pakistan`,
+    description: shorten(group ? shown.description : row.description || row.tagline) || `${shown.name}, delivered across Pakistan.`,
+    image: imageUrl(image, origin),
+    imageAlt: shown.name,
+    type: "website",
+    path: `/shop/${shown.slug}`,
+  };
+}
+
 async function describe(kind, slug, origin) {
+  if (kind !== "product") {
+    const found = kind === "department" && sectionByDepartment[slug] ? { department: sectionByDepartment[slug] } : findBySlug(sections, slug);
+    if (found) return describeShop(found, origin);
+  }
   const id = encodeURIComponent(slug);
   if (kind === "product") {
     const row = await fetchRow("products", `slug=eq.${id}&active=eq.true`, "name,description,price,images,brands(name)");
@@ -80,12 +107,18 @@ const metaPattern = (attribute, name) => new RegExp(`<meta\\s+${attribute}="${na
 export default async (request, context) => {
   if (!CRAWLERS.test(request.headers.get("user-agent") || "")) return;
   const url = new URL(request.url);
-  const match = url.pathname.match(/^\/(product|shop|department)\/([^/]+)\/?$/);
-  if (!match) return;
+  const [, first, second, extra] = url.pathname.replace(/\/$/, "").split("/");
+  let kind = first;
+  let slug = second ? decodeURIComponent(second) : "";
+  if (shortAddresses.some(([name]) => name === first)) {
+    kind = "shop";
+    slug = shortSlug(first, slug);
+  }
+  if (extra || !slug || !["product", "shop", "department"].includes(kind)) return;
 
   let info = null;
   try {
-    info = await describe(match[1], decodeURIComponent(match[2]), url.origin);
+    info = await describe(kind, slug, url.origin);
   } catch {
     info = null;
   }
@@ -100,7 +133,7 @@ export default async (request, context) => {
   }
 
   const siteName = "Naz & CO";
-  const pageUrl = `${url.origin}${url.pathname.replace(/\/$/, "")}`;
+  const pageUrl = `${url.origin}${info.path || url.pathname.replace(/\/$/, "")}`;
   const title = `${info.title} | ${siteName}`;
   let html = await response.text();
 
@@ -131,4 +164,4 @@ export default async (request, context) => {
   return new Response(html, { status: response.status, headers });
 };
 
-export const config = { path: ["/product/*", "/shop/*", "/department/*"] };
+export const config = { path: ["/product/*", "/shop/*", "/department/*", "/fabrics", "/fabrics/*", "/makeup", "/makeup/*", "/beauty", "/beauty/*", "/electronics", "/home-living", "/home-living/*"] };

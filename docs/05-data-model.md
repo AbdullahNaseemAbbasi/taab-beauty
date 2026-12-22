@@ -96,12 +96,12 @@ value?, currency, items[]?, ...event-specific fields
 ```
 shipping      free_shipping_threshold, shipping_fee, estimated_days                    public
 store         name, currency, card_enabled                                           public
-payments      advance_percent, methods[ { id, label, enabled, bank, account_title, account_number } ]   public
+payments      cod_enabled, advance_percent, methods[ { id, label, enabled, bank, account_title, account_number } ]   public
 contact       phone, whatsapp, email, hours, address, instagram, facebook, tiktok, youtube, announcement   public
 notifications ntfy_topic, admin_url                                                  admins only
 ```
 
-There is no cash on delivery. `place_order` saves `advance_percent` and `advance_amount` on the order from the `payments` setting at that moment, so later changes to the percentage do not alter existing orders.
+`payments.cod_enabled` switches Cash on Delivery on; orders then need no advance. `place_order` saves `advance_percent` and `advance_amount` on the order from the `payments` setting at that moment, so later changes to the percentage do not alter existing orders.
 
 ## Accounts and admin
 
