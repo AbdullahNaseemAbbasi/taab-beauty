@@ -6,6 +6,8 @@ import { site, helpLinks, companyLinks, availablePaymentMethods, telHref } from 
 import { useCatalog } from "../../catalog/CatalogProvider.jsx";
 import { track } from "../../analytics/tracking.js";
 import { EVENTS } from "../../analytics/events.js";
+import { openConsentSettings } from "../../analytics/consent.js";
+import { showConsentLink } from "./ConsentBanner.jsx";
 
 const socialOrder = ["instagram", "tiktok", "facebook", "youtube"];
 
@@ -100,6 +102,11 @@ export default function Footer() {
             {methods.map((method) => (
               <span key={method.id}>{method.label}</span>
             ))}
+            {showConsentLink && (
+              <button type="button" onClick={openConsentSettings} className="underline hover:text-coral">
+                Cookie choices
+              </button>
+            )}
             <span>{site.shipping.couriers.join(" · ")}</span>
           </p>
         </div>

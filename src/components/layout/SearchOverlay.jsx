@@ -25,7 +25,6 @@ export default function SearchOverlay() {
     event.preventDefault();
     const term = query.trim();
     if (!term) return;
-    ecommerce.search(term, searchProducts(term, products).length);
     close();
     navigate(`/search?q=${encodeURIComponent(term)}`);
   }

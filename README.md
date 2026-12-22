@@ -26,7 +26,8 @@ Copy `.env.example` to `.env`.
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Frontend connection to the database. Required. |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Server-side only, used by `create-admin` and `smoke-test`. Never ship to the browser. |
 | `VITE_SITE_URL` | Canonical address for SEO tags and links in messages. Empty = the address the site is opened on (on Netlify the build uses the site URL). |
-| `VITE_META_PIXEL_ID`, `VITE_TIKTOK_PIXEL_ID`, `VITE_GA_ID`, `VITE_GTM_ID` | Vendor tracking (optional; events always reach `window.dataLayer` and the `events` table) |
+| `VITE_META_PIXEL_ID`, `VITE_TIKTOK_PIXEL_ID`, `VITE_GA_ID`, `VITE_GTM_ID` | Vendor tracking (optional; events always reach `window.dataLayer` and the `events` table). The live build uses the pixels in `src/config/pixels.js` unless these are set. |
+| `META_CAPI_ACCESS_TOKEN`, `TIKTOK_EVENTS_ACCESS_TOKEN` | **Secret.** Read only by `netlify/functions/ad-events.mjs`. Set them in Netlify, never in the code and never with a `VITE_` prefix. Redeploy after changing them. |
 | `VITE_ANALYTICS_DEBUG` | Log events to the console in production |
 
 The brand name and defaults live in `src/config/site.js`. Contact details, social links, the announcement, payment accounts and the advance percentage are stored in the `settings` table and edited in Admin → Settings; `applyStoreSettings()` merges them into the config when the catalogue loads.

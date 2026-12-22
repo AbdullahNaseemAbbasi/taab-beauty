@@ -65,7 +65,7 @@ export const ecommerce = {
       shipping: order.totals.shipping,
       coupon: order.coupon?.code || null,
       payment_type: order.payment,
-      items: order.lines.map((l) => toItem(l.product, l.quantity)),
+      items: order.lines.map((l) => toItem(l.product, l.quantity, { price: l.unitPrice })), // the price charged, not today's catalogue price
     });
   },
   compare(product) {
@@ -73,6 +73,9 @@ export const ecommerce = {
   },
   wishlist(product, added = true) {
     return track(added ? EVENTS.ADD_TO_WISHLIST : EVENTS.REMOVE_FROM_WISHLIST, { value: product.price, items: [toItem(product)] });
+  },
+  signUp() {
+    return track(EVENTS.SIGN_UP, { method: "email" });
   },
   search(term, resultCount) {
     return track(EVENTS.SEARCH, { search_term: term, result_count: resultCount });

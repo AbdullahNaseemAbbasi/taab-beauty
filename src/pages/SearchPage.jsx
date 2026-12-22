@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import useSeo from "../hooks/useSeo.js";
 import { PageHeader } from "../components/sections/Sections.jsx";
@@ -18,8 +18,12 @@ export default function SearchPage() {
   const { setUI } = useStore();
   useSeo({ title: query ? `Search results for “${query}”` : "Search", path: `/search?q=${encodeURIComponent(query)}`, noindex: true });
 
+  /* Once per search, not again when the stock reloads and the result count changes. */
+  const tracked = useRef("");
   useEffect(() => {
-    if (query) ecommerce.search(query, results.length);
+    if (!query || tracked.current === query) return;
+    tracked.current = query;
+    ecommerce.search(query, results.length);
   }, [query, results.length]);
 
   const fallback = products.filter((product) => product.bestSeller).slice(0, 4);

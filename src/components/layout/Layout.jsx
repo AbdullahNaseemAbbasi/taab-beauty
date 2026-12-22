@@ -8,6 +8,7 @@ import CartDrawer from "./CartDrawer.jsx";
 import SearchOverlay from "./SearchOverlay.jsx";
 import MobileMenu from "./MobileMenu.jsx";
 import WhatsAppButton from "./WhatsAppButton.jsx";
+import ConsentBanner from "./ConsentBanner.jsx";
 import Button from "../ui/Button.jsx";
 import { ToastViewport, Skeleton } from "../ui/Feedback.jsx";
 import { InfoIcon } from "../ui/Icons.jsx";
@@ -117,6 +118,7 @@ export default function Layout() {
       <MobileMenu />
       <ToastViewport />
       <WhatsAppButton />
+      <ConsentBanner />
     </div>
   );
 }

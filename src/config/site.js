@@ -5,6 +5,8 @@
  * applyStoreSettings() when the catalogue loads. Secrets and tracking IDs come
  * from environment variables (see .env.example).
  */
+import { META_PIXEL_ID, TIKTOK_PIXEL_ID } from "./pixels.js";
+
 const env = import.meta.env;
 const origin = typeof window !== "undefined" ? window.location.origin : "";
 
@@ -53,9 +55,10 @@ export const site = {
     ],
   },
 
+  /* The live build uses the store's own pixels; local development sends nothing unless an ID is set in .env. */
   analytics: {
-    metaPixelId: env.VITE_META_PIXEL_ID || "",
-    tiktokPixelId: env.VITE_TIKTOK_PIXEL_ID || "",
+    metaPixelId: env.VITE_META_PIXEL_ID || (env.PROD ? META_PIXEL_ID : ""),
+    tiktokPixelId: env.VITE_TIKTOK_PIXEL_ID || (env.PROD ? TIKTOK_PIXEL_ID : ""),
     gaId: env.VITE_GA_ID || "",
     gtmId: env.VITE_GTM_ID || "",
     debug: env.DEV || env.VITE_ANALYTICS_DEBUG === "true",

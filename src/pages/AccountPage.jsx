@@ -15,6 +15,7 @@ import { site } from "../config/site.js";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useCatalog } from "../catalog/CatalogProvider.jsx";
 import { useStore } from "../store/StoreProvider.jsx";
+import { ecommerce } from "../analytics/ecommerce.js";
 
 const phonePattern = /^(\+92|0)?3\d{9}$/;
 
@@ -51,6 +52,7 @@ function AuthForms() {
       if (mode === "signin") await auth.signIn(form.email, form.password);
       else if (mode === "signup") {
         const result = await auth.signUp(form);
+        ecommerce.signUp();
         if (result.needsConfirmation) setNotice("Almost done. We sent a confirmation link to your email; open it to finish creating your account.");
       } else {
         await auth.resetPassword(form.email);

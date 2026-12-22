@@ -36,7 +36,21 @@ Questions this answers: which campaign generated this order, which ad, which pla
 
 ## Vendor configuration
 
-IDs come from environment variables (`VITE_META_PIXEL_ID`, `VITE_TIKTOK_PIXEL_ID`, `VITE_GA_ID`, `VITE_GTM_ID`). With GTM set, GA4 and other tags are managed in GTM from the `dataLayer`. Server-side forwarding (Meta Conversions API, TikTok Events API) is added in the order backend using the same event names; dedupe with `event_id = order.id` for purchase.
+IDs come from environment variables (`VITE_META_PIXEL_ID`, `VITE_TIKTOK_PIXEL_ID`, `VITE_GA_ID`, `VITE_GTM_ID`). With GTM set, GA4 and other tags are managed in GTM from the `dataLayer`. The live build uses the pixel IDs in `src/config/pixels.js` when no variable is set.
+
+### Browser and server tracking
+
+1. `track()` gives every event one `event_id` (`purchase-<order id>` for an order).
+2. The Meta and TikTok pixels send it from the browser with that ID.
+3. `src/api/adEvents.js` posts the same event to `/api/ad-events` (`netlify/functions/ad-events.mjs`), which sends it to the Meta Conversions API and the TikTok Events API. The platforms merge the two copies by event name + ID.
+
+`vendorPayload.js` builds the fields for both sides, so names, SKUs, prices, quantities and PKR always match. TikTok page views are browser-only, because `ttq.page()` is sent without an ID and a server copy would count twice.
+
+The tokens are `META_CAPI_ACCESS_TOKEN` and `TIKTOK_EVENTS_ACCESS_TOKEN` in Netlify. The function answers with `sent`, `failed`, `skipped` or `not_configured` per platform; the reason for a failure is in the Netlify function log.
+
+`Purchase` is sent when the order is placed, before the advance is paid. Unpaid orders that are cancelled later are still counted by the ad platforms.
+
+**Testing:** take the code from the "Test events" tab and open the store with `?meta_test=CODE` or `?tiktok_test=CODE`. Server events from that browser tab then appear there.
 
 ## Retargeting audiences
 
@@ -82,4 +96,6 @@ Spend, impressions, clicks, CTR, CPC, visitors, add to cart, checkout, purchases
 
 ## Privacy
 
-Analytics is session-based, not name-based. Personal data (name, phone, address) is only sent to the order backend and courier, never to ad platforms except hashed email/phone for Conversions API matching, which is an explicit later decision.
+Analytics is session-based, not name-based. Personal data (name, phone, address) is only sent to the order backend and courier, never to ad platforms. Hashed email/phone for Conversions API matching stays an explicit later decision.
+
+Nothing is loaded from or sent to Meta, TikTok or Google until the customer presses Accept on the cookie banner (`consent.js`, `ConsentBanner.jsx`). Declining, or a browser with Global Privacy Control, keeps everything off; "Cookie choices" in the footer changes the answer. The server copy carries the IP address, browser type, page address and the platforms' own cookie IDs.
