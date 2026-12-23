@@ -39,7 +39,7 @@ export const faqs = [
   {
     category: "Appliances & Gadgets",
     items: [
-      { question: "Do appliances and gadgets come with a warranty?", answer: "Yes. The warranty period is written on each product page. If an item develops a fault within that period, message us on WhatsApp with your order number and a short video of the problem, and we will repair or replace it." },
+      { question: "Do appliances and gadgets come with a warranty?", answer: "Only where the product page says so. If a product has a warranty, its period and terms are written on that page. If an item with a warranty develops a fault within that period, message us on WhatsApp with your order number and a short video of the problem." },
       { question: "Are they checked before they ship?", answer: "Every electrical item is powered on and inspected before it is packed, then shipped in its original box with all accessories." },
       { question: "Will the plugs work in Pakistan?", answer: "Yes. Mains-powered items are 220 to 240 V and come with a plug that fits Pakistani sockets, or with an adapter in the box." },
     ],
