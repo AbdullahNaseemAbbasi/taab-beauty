@@ -68,7 +68,7 @@ function loadVendors() {
       window.dataLayer.push(arguments);
     };
     window.gtag("js", new Date());
-    window.gtag("config", analytics.gaId, { send_page_view: false });
+    window.gtag("config", analytics.gaId);
   }
 
   /* Same queue shape as Meta's official base code (fbevents.js replays `queue` and expects push/_fbq). */
@@ -145,6 +145,17 @@ function adClick() {
   return { fbclid: last.fbclid, ttclid: last.ttclid, at: Date.parse(last.timestamp) || undefined };
 }
 
+/* Google's tag counts the first page view by itself, whatever its config says; track() sends the later ones. */
+let googleCountedFirstView = false;
+function sendToGoogle(event, payload) {
+  if (!window.gtag || !analytics.gaId || analytics.gtmId) return;
+  if (event === EVENTS.PAGE_VIEW && !googleCountedFirstView) {
+    googleCountedFirstView = true;
+    return;
+  }
+  window.gtag("event", VENDOR_EVENTS[event].ga, payload);
+}
+
 function sendToVendors({ event, id, payload, time, url }) {
   if (analytics.metaPixelId && window.fbq) {
     const { name, data } = metaEvent(event, payload);
@@ -155,7 +166,7 @@ function sendToVendors({ event, id, payload, time, url }) {
     if (event === EVENTS.PAGE_VIEW) window.ttq.page();
     else window.ttq.track(name, data, { event_id: id });
   }
-  if (window.gtag && analytics.gaId && !analytics.gtmId) window.gtag("event", VENDOR_EVENTS[event].ga, payload);
+  sendToGoogle(event, payload);
   if (analytics.metaPixelId || analytics.tiktokPixelId) {
     const { value, items, search_term, transaction_id } = payload;
     queueAdEvent({ event, event_id: id, event_time: time, url, click: adClick(), test: testCodes(), payload: { value, items, search_term, transaction_id } });
