@@ -112,7 +112,8 @@ export default function Layout() {
       <Header />
       <MobileSearchBar />
       <CreatorBanner />
-      <main className="flex-1">
+      {/* The minimum height keeps the footer from jumping up when a short page replaces the loading screen. */}
+      <main className="min-h-[75vh] flex-1">
         {catalog.status === "loading" ? <CatalogLoading /> : catalog.status === "error" && !standalone ? <CatalogError error={catalog.error} retry={catalog.reload} /> : <Outlet />}
       </main>
       <Footer />
