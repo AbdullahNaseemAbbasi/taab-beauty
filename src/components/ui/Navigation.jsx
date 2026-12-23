@@ -6,7 +6,7 @@ export function Breadcrumbs({ items, className = "" }) {
     <nav aria-label="Breadcrumb" className={`text-[13px] text-ink-light ${className}`}>
       <ol className="flex flex-wrap items-center gap-1.5">
         <li>
-          <Link to="/" className="hover:text-navy">
+          <Link to="/" className="inline-block py-1 hover:text-navy">
             Home
           </Link>
         </li>
@@ -18,7 +18,7 @@ export function Breadcrumbs({ items, className = "" }) {
                 {item.label}
               </span>
             ) : (
-              <Link to={item.to} className="hover:text-navy">
+              <Link to={item.to} className="inline-block py-1 hover:text-navy">
                 {item.label}
               </Link>
             )}

@@ -15,10 +15,10 @@ function LinkColumn({ title, links }) {
   return (
     <div>
       <h3 className="text-[12px] font-bold uppercase tracking-[0.2em] text-cyan">{title}</h3>
-      <ul className="mt-4 space-y-2.5">
+      <ul className="mt-3 space-y-0.5">
         {links.map((link) => (
           <li key={link.to}>
-            <Link to={link.to} className="text-[14px] text-white/85 transition-colors hover:text-coral">
+            <Link to={link.to} className="inline-block py-1 text-[14px] text-white/85 transition-colors hover:text-coral">
               {link.label}
             </Link>
           </li>
@@ -63,8 +63,8 @@ export default function Footer() {
             <p className="mt-4 max-w-sm text-[14px] leading-[1.7] text-white/80">{site.description}</p>
             <ul className="mt-5 space-y-2 text-[14px] text-white/80">
               {site.contact.address && <li className="flex items-start gap-2"><PinIcon className="mt-0.5 size-4 shrink-0 text-cyan" /> {site.contact.address}</li>}
-              {site.contact.phone && <li className="flex items-center gap-2"><PhoneIcon className="size-4 text-cyan" /> <a href={telHref(site.contact.phone)} className="hover:text-coral">{site.contact.phone}</a></li>}
-              {site.contact.email && <li className="flex items-center gap-2"><MailIcon className="size-4 text-cyan" /> <a href={`mailto:${site.contact.email}`} className="hover:text-coral">{site.contact.email}</a></li>}
+              {site.contact.phone && <li className="flex items-center gap-2"><PhoneIcon className="size-4 text-cyan" /> <a href={telHref(site.contact.phone)} className="inline-block py-1 hover:text-coral">{site.contact.phone}</a></li>}
+              {site.contact.email && <li className="flex items-center gap-2"><MailIcon className="size-4 text-cyan" /> <a href={`mailto:${site.contact.email}`} className="inline-block py-1 hover:text-coral">{site.contact.email}</a></li>}
             </ul>
             {socials.length > 0 && (
               <ul className="mt-5 flex gap-3">

@@ -66,7 +66,7 @@ function HeroDots({ slides, active, onSelect, stopped, onToggle }) {
   if (slides.length < 2) return null;
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Choose a slide">
+      <div className="flex flex-wrap items-center" role="group" aria-label="Choose a slide">
         {slides.map((slide, position) => (
           <button
             key={slide.id}
@@ -75,8 +75,10 @@ function HeroDots({ slides, active, onSelect, stopped, onToggle }) {
             aria-label={`Show slide ${position + 1}: ${slide.label}`}
             title={slide.label}
             onClick={() => onSelect(position)}
-            className={`h-2.5 rounded-full transition-all duration-300 ${position === active ? "w-8 bg-coral" : "w-2.5 bg-navy/25 hover:bg-navy/50"}`}
-          />
+            className="group/dot grid h-7 min-w-6 place-items-center px-1"
+          >
+            <span className={`block h-2.5 rounded-full transition-all duration-300 ${position === active ? "w-8 bg-coral" : "w-2.5 bg-navy/25 group-hover/dot:bg-navy/50"}`} />
+          </button>
         ))}
       </div>
       {/* Lets anyone stop the moving slides (WCAG 2.2.2). */}
