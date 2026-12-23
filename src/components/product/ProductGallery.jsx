@@ -1,12 +1,17 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { imageProps } from "../../lib/images.js";
 import { Badge } from "../ui/Typography.jsx";
 import { discountPercent } from "../../lib/format.js";
 
-export default function ProductGallery({ product }) {
+export default function ProductGallery({ product, shown = -1 }) {
   const [active, setActive] = useState(0);
   const track = useRef(null);
   const percent = discountPercent(product.price, product.compareAtPrice);
+
+  /* Choosing a colour or design brings up its own photo. */
+  useEffect(() => {
+    if (shown >= 0) track.current?.scrollTo({ left: shown * track.current.clientWidth });
+  }, [shown]);
 
   return (
     <div className="lg:sticky lg:top-24">

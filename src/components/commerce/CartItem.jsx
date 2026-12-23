@@ -3,7 +3,7 @@ import { QuantityStepper } from "../ui/Navigation.jsx";
 import { TrashIcon } from "../ui/Icons.jsx";
 import { imageProps } from "../../lib/images.js";
 import { formatPrice } from "../../lib/format.js";
-import { variantStock } from "../../lib/catalog.js";
+import { variantStock, variantImage } from "../../lib/catalog.js";
 import { MAX_LINE_QUANTITY } from "../../lib/cart.js";
 import { useStore } from "../../store/StoreProvider.jsx";
 
@@ -16,7 +16,7 @@ export default function CartItem({ line, compact = false }) {
   return (
     <li className={`flex gap-4 ${compact ? "py-4" : "py-5"}`}>
       <Link to={`/product/${product.slug}`} onClick={() => setUI({ cartOpen: false })} className="shrink-0">
-        <img {...imageProps(product.images[0], { width: 200, sizes: "96px", alt: product.name })} className={`${compact ? "size-20" : "size-24"} rounded-xl object-cover`} />
+        <img {...imageProps(variantImage(product, line.variantId), { width: 200, sizes: "96px", alt: product.name })} className={`${compact ? "size-20" : "size-24"} rounded-xl object-cover`} />
       </Link>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">

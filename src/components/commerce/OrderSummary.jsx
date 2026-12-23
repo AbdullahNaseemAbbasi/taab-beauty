@@ -7,6 +7,7 @@ import { useStore } from "../../store/StoreProvider.jsx";
 import { useCatalog } from "../../catalog/CatalogProvider.jsx";
 import { PaymentSplitRows, paymentPlan } from "./PaymentPlan.jsx";
 import { couponApplies } from "../../lib/cart.js";
+import { variantImage } from "../../lib/catalog.js";
 
 /*
  * Not a <form>: the summary sits inside the checkout form, and a nested form would let
@@ -76,9 +77,9 @@ export function CouponInput() {
   );
 }
 
-function LineImage({ product }) {
+function LineImage({ product, variantId }) {
   if (!product?.images?.length) return <span className="grid size-14 place-items-center rounded-lg bg-tint text-[10px] text-ink-light">No image</span>;
-  return <img {...imageProps(product.images[0], { width: 120, sizes: "56px", alt: product.name })} className="size-14 rounded-lg object-cover" />;
+  return <img {...imageProps(variantImage(product, variantId), { width: 120, sizes: "56px", alt: product.name })} className="size-14 rounded-lg object-cover" />;
 }
 
 /* `advance` is the split saved on an order; without it the split comes from the current setting. */
@@ -94,7 +95,7 @@ export default function OrderSummary({ lines, totals, coupon, advance, showItems
           {lines.map((line) => (
             <li key={line.key || line.slug} className="flex items-center gap-3 py-3">
               <span className="relative shrink-0">
-                <LineImage product={line.product} />
+                <LineImage product={line.product} variantId={line.variantId} />
                 <span className="absolute -top-1.5 -right-1.5 grid min-w-5 place-items-center rounded-full bg-navy px-1 text-[11px] font-bold text-white">{line.quantity}</span>
               </span>
               <span className="min-w-0 flex-1">

@@ -20,7 +20,7 @@ import { isLive } from "../api/client.js";
 import { site } from "../config/site.js";
 import { formatPrice, packLabel } from "../lib/format.js";
 import { img } from "../lib/images.js";
-import { variantStock, relatedProducts, reviewsForProduct } from "../lib/catalog.js";
+import { variantStock, variantImageIndex, relatedProducts, reviewsForProduct } from "../lib/catalog.js";
 import { MAX_LINE_QUANTITY } from "../lib/cart.js";
 import { productSchema, breadcrumbSchema } from "../lib/schema.js";
 import { useStore } from "../store/StoreProvider.jsx";
@@ -203,7 +203,7 @@ export default function ProductPage() {
       </div>
 
       <section className="wrap grid gap-8 py-6 sm:py-8 lg:grid-cols-2 lg:gap-14">
-        <ProductGallery key={product.id} product={product} />
+        <ProductGallery key={product.id} product={product} shown={variantImageIndex(product, variantId)} />
 
         <div>
           {product.brand && (

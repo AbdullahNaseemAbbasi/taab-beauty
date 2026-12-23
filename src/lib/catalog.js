@@ -199,6 +199,32 @@ export function variantStock(product, variantId) {
   return option ? option.stock : product.stock;
 }
 
+/**
+ * Position of the first photo of a variant, or -1 when the photos do not say which variant they show.
+ * Admins write it in the description, e.g. "Sky Blue (pictures 5-6)". Products with one photo per option
+ * (more than the usual three shared photos) follow the order of the options.
+ */
+export function variantImageIndex(product, variantId) {
+  const options = product?.variants?.options || [];
+  const at = options.findIndex((entry) => entry.id === variantId);
+  if (at < 0) return -1;
+  const plain = (text) => text.toLowerCase().replace(/^\s*(-|and\s)\s*/, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const ranges = [...(product.description || "").matchAll(/([^(\n:,]+)\(pictures? (\d+)/gi)].map((match) => ({ label: plain(match[1].replace(/^.*\)\s*/, "")), index: Number(match[2]) - 1 }));
+  if (!ranges.length) return options.length > 3 && options.length === product.images.length ? at : -1;
+  if (ranges.length !== options.length) return -1;
+  const taken = options.map((option) => {
+    const name = plain(option.name);
+    const exact = ranges.findIndex((range) => range.label === name);
+    return exact >= 0 ? exact : ranges.findIndex((range) => range.label && (name.startsWith(`${range.label} `) || range.label.startsWith(`${name} `)));
+  });
+  /* A label worded differently from its option takes the one photo set nobody else matched. */
+  const free = ranges.map((_, index) => index).filter((index) => !taken.includes(index));
+  const range = ranges[taken[at] >= 0 ? taken[at] : free.length === 1 ? free[0] : -1];
+  return range && range.index < product.images.length ? range.index : -1;
+}
+
+export const variantImage = (product, variantId) => product.images[Math.max(0, variantImageIndex(product, variantId))];
+
 export function relatedProducts(products, product, limit = 4) {
   return products
     .filter((candidate) => candidate.id !== product.id && candidate.category === product.category)
