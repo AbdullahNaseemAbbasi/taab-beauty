@@ -1,5 +1,5 @@
 /*
- * Product feed for Meta and TikTok catalogues: /product-feed.csv
+ * Product feed for the Meta, TikTok and Google catalogues: /product-feed.csv
  *
  * Read from the database on request, so prices and stock follow the admin. The id
  * is the SKU, the same id the pixels send, so the platforms can match events to products.
@@ -22,7 +22,7 @@ const money = (amount) => `${Number(amount).toFixed(2)} PKR`;
 const imageUrl = (value, origin) =>
   /^https?:\/\//.test(value) ? value : value.startsWith("/") ? `${origin}${value}` : `https://burst.shopifycdn.com/photos/${value}.jpg?width=1200&format=pjpg&exif=0&iptc=0`;
 
-const COLUMNS = ["id", "title", "description", "availability", "condition", "price", "sale_price", "link", "image_link", "additional_image_link", "brand", "mpn", "product_type"];
+const COLUMNS = ["id", "title", "description", "availability", "condition", "price", "sale_price", "link", "image_link", "additional_image_link", "brand", "product_type"];
 
 export function toFeed(products, categories, origin) {
   const shown = new Map(categories.map((row) => [row.id, row]));
@@ -44,7 +44,6 @@ export function toFeed(products, categories, origin) {
         image,
         more.slice(0, 10).join(","),
         row.brands?.name || SITE_BRAND,
-        row.sku,
         [category.departments?.name, category.name, row.subcategory].filter(Boolean).join(" > "),
       ].map(cell).join(",");
     });
