@@ -9,8 +9,8 @@ const SITE_BRAND = "Naz & CO";
 
 /* Held back from advertising until their paperwork is complete. Remove an entry once it is. */
 const HELD_SKUS = new Set(["NZ-0054", "NZ-0113", "NZ-0180", "NZ-0185"]);
-const HELD_BRANDS = new Set(["anastasia-beverly-hills", "apple", "dior", "huda-beauty", "huda-matte-me", "hudamoji", "kiko-milano", "kryolan", "mac", "maybelline", "nars", "nyx", "physicians-formula", "rhode"]);
-const HELD_NAMES = /\b(dupe|replica|first copy|master copy|apple|dior|nars|rhode|huda|kiko|kryolan|kylie|maybelline|nyx|infallible)\b/i;
+const HELD_BRANDS = new Set(["anastasia-beverly-hills", "apple", "dior", "fair-lady", "huda-beauty", "huda-matte-me", "hudamoji", "kiko-milano", "kryolan", "mac", "maybelline", "nars", "nyx", "physicians-formula", "rhode"]);
+const HELD_NAMES = /\b(dupe|replica|first copy|master copy|apple|dior|fair lady|nars|rhode|huda|kiko|kryolan|kylie|maybelline|nyx|infallible)\b/i;
 
 export const isHeld = (row) => HELD_SKUS.has(row.sku) || HELD_BRANDS.has(row.brand_id) || HELD_NAMES.test(row.name);
 
