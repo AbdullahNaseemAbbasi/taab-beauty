@@ -29,7 +29,7 @@ export function SectionHeading({ eyebrow, title, subtitle, align = "center", lig
 }
 
 export function TextLink({ to, href, className = "", children, onClick }) {
-  const classes = `inline-flex items-center gap-2 text-[15px] font-semibold text-teal transition-colors hover:text-teal-700 ${className}`;
+  const classes = `inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-teal transition-colors hover:text-teal-700 ${className}`;
   if (to) {
     return (
       <Link to={to} className={classes} onClick={onClick}>

@@ -19,7 +19,7 @@ function LinkColumn({ title, links }) {
       <ul className="mt-3 space-y-0.5">
         {links.map((link) => (
           <li key={link.to}>
-            <Link to={link.to} className="inline-block py-1 text-[14px] text-white/85 transition-colors hover:text-coral">
+            <Link to={link.to} className="inline-block py-2 text-[14px] text-white/85 transition-colors hover:text-coral lg:py-1">
               {link.label}
             </Link>
           </li>
@@ -58,14 +58,14 @@ export default function Footer() {
           <Newsletter source="footer" />
         </div>
 
-        <div className="mt-14 grid gap-10 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div>
+        <div className="mt-14 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div className="col-span-2 md:col-span-1">
             <Logo variant="light" size="lg" />
             <p className="mt-4 max-w-sm text-[14px] leading-[1.7] text-white/80">{site.description}</p>
             <ul className="mt-5 space-y-2 text-[14px] text-white/80">
               {site.contact.address && <li className="flex items-start gap-2"><PinIcon className="mt-0.5 size-4 shrink-0 text-cyan" /> {site.contact.address}</li>}
-              {site.contact.phone && <li className="flex items-center gap-2"><PhoneIcon className="size-4 text-cyan" /> <a href={telHref(site.contact.phone)} className="inline-block py-1 hover:text-coral">{site.contact.phone}</a></li>}
-              {site.contact.email && <li className="flex items-center gap-2"><MailIcon className="size-4 text-cyan" /> <a href={`mailto:${site.contact.email}`} className="inline-block py-1 hover:text-coral">{site.contact.email}</a></li>}
+              {site.contact.phone && <li className="flex items-center gap-2"><PhoneIcon className="size-4 text-cyan" /> <a href={telHref(site.contact.phone)} className="inline-block py-2 hover:text-coral lg:py-1">{site.contact.phone}</a></li>}
+              {site.contact.email && <li className="flex items-center gap-2"><MailIcon className="size-4 text-cyan" /> <a href={`mailto:${site.contact.email}`} className="inline-block break-all py-2 hover:text-coral lg:py-1">{site.contact.email}</a></li>}
             </ul>
             {socials.length > 0 && (
               <ul className="mt-5 flex gap-3">
@@ -113,7 +113,7 @@ export default function Footer() {
               <span key={method.id}>{method.label}</span>
             ))}
             {showConsentLink && (
-              <button type="button" onClick={openConsentSettings} className="underline hover:text-coral">
+              <button type="button" onClick={openConsentSettings} className="-my-2 py-2 underline hover:text-coral">
                 Cookie choices
               </button>
             )}

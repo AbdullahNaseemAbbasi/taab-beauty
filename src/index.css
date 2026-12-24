@@ -57,6 +57,26 @@
   img {
     display: block;
   }
+  /* Touch screens (iPhone, iPad, Android): 16px fields stop iOS from zooming in on tap. */
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: max(16px, 1em) !important;
+    }
+  }
+  /* Quick taps without the grey flash, and no page bounce behind open drawers and menus. */
+  a,
+  button,
+  summary,
+  label {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  [role="dialog"],
+  [role="dialog"] * {
+    overscroll-behavior: contain;
+  }
   ::selection {
     background: var(--color-coral-100);
   }

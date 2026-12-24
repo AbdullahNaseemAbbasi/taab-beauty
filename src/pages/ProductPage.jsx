@@ -207,7 +207,7 @@ export default function ProductPage() {
 
         <div>
           {product.brand && (
-            <Link to={`/shop?brand=${encodeURIComponent(product.brand)}`} className="text-[12px] font-bold uppercase tracking-[0.2em] text-teal hover:underline">
+            <Link to={`/shop?brand=${encodeURIComponent(product.brand)}`} className="-my-2 inline-block py-2 text-[12px] font-bold uppercase tracking-[0.2em] text-teal hover:underline">
               {product.brand}
             </Link>
           )}

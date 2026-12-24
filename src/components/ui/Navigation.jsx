@@ -4,21 +4,22 @@ import { ChevronRightIcon, MinusIcon, PlusIcon } from "./Icons.jsx";
 export function Breadcrumbs({ items, className = "" }) {
   return (
     <nav aria-label="Breadcrumb" className={`text-[13px] text-ink-light ${className}`}>
-      <ol className="flex flex-wrap items-center gap-1.5">
-        <li>
-          <Link to="/" className="inline-block py-1 hover:text-navy">
+      {/* Phones: one line that scrolls sideways (a long product name is cut with …); wider screens wrap. */}
+      <ol className="no-scrollbar flex items-center gap-1.5 overflow-x-auto whitespace-nowrap sm:flex-wrap sm:overflow-visible sm:whitespace-normal">
+        <li className="shrink-0">
+          <Link to="/" className="inline-block py-2 hover:text-navy sm:py-1">
             Home
           </Link>
         </li>
         {items.map((item, index) => (
-          <li key={item.to || item.label} className="flex items-center gap-1.5">
-            <ChevronRightIcon className="size-3.5" />
+          <li key={item.to || item.label} className="flex shrink-0 items-center gap-1.5">
+            <ChevronRightIcon className="size-3.5 shrink-0" />
             {index === items.length - 1 || !item.to ? (
-              <span className="font-medium text-navy" aria-current="page">
+              <span className="max-w-[70vw] truncate font-medium text-navy sm:max-w-none sm:whitespace-normal" aria-current="page">
                 {item.label}
               </span>
             ) : (
-              <Link to={item.to} className="inline-block py-1 hover:text-navy">
+              <Link to={item.to} className="inline-block py-2 hover:text-navy sm:py-1">
                 {item.label}
               </Link>
             )}
