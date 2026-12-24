@@ -10,6 +10,7 @@ import { openConsentSettings } from "../../analytics/consent.js";
 import { showConsentLink } from "./ConsentBanner.jsx";
 
 const socialOrder = ["instagram", "tiktok", "facebook", "youtube"];
+const WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029VbA2B460LKZD2Uef2e2W";
 
 function LinkColumn({ title, links }) {
   return (
@@ -89,6 +90,15 @@ export default function Footer() {
                 })}
               </ul>
             )}
+            <a
+              href={WHATSAPP_CHANNEL_URL}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => track(EVENTS.SOCIAL_CLICK, { network: "whatsapp_channel", placement: "footer" })}
+              className="mt-4 inline-block py-1 text-[14px] text-white/85 underline transition-colors hover:text-coral"
+            >
+              Follow our WhatsApp Channel
+            </a>
           </div>
           <LinkColumn title="Shop" links={shopLinks} />
           <LinkColumn title="Help" links={helpLinks} />
