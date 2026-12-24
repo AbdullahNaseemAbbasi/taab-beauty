@@ -1,13 +1,12 @@
 // WhatsApp order messages through the official WhatsApp Business Platform (Cloud API).
 //
-// POST {"action":"process"} + header x-hook-secret  -> sends due messages from public.whatsapp_messages
+// POST {"action":"process"} (database trigger / pg_cron) -> sends due messages from public.whatsapp_messages
 // GET  ?hub.mode=subscribe&hub.verify_token=...      -> Meta webhook verification
 // POST from Meta (X-Hub-Signature-256)               -> delivery receipts (sent / delivered / read / failed)
 //
 // Secrets (npx supabase secrets set ...), never in the frontend:
 //   WA_TOKEN            permanent System User access token with whatsapp_business_messaging
 //   WA_PHONE_NUMBER_ID  Cloud API phone number id of the NAZ & CO number
-//   HOOK_SECRET         long random string, also saved in public.whatsapp_config.hook_secret
 //   WA_VERIFY_TOKEN     any string, typed into the Meta webhook settings
 //   WA_APP_SECRET       Meta app secret, used to check webhook signatures
 //   WA_GRAPH_VERSION    optional, default v21.0
@@ -110,7 +109,8 @@ Deno.serve(async (req) => {
     return new Response("ok");
   }
 
-  if (!same(req.headers.get("x-hook-secret") || "", env("HOOK_SECRET"))) return new Response("Forbidden", { status: 403 });
+  // Unsigned POST = "process the queue". It takes no input and only sends messages the
+  // database itself queued, so a stranger calling it can't send anything new.
   const result = await processQueue();
   return Response.json(result);
 });

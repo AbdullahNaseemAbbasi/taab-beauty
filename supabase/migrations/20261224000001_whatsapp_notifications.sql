@@ -24,11 +24,11 @@ create table if not exists public.whatsapp_config (
   enabled      boolean not null default false,
   owner_phone  text,                 -- 92XXXXXXXXXX, gets owner_new_order
   function_url text,                 -- https://<ref>.supabase.co/functions/v1/whatsapp-notify
-  hook_secret  text,                 -- same value as the function's HOOK_SECRET secret
   language     text not null default 'en',
   updated_at   timestamptz not null default now()
 );
-insert into public.whatsapp_config (id, owner_phone) values (1, '923167381889') on conflict (id) do nothing;
+-- owner_phone must be a different number from the API sender (+92 316 7381889 cannot message itself).
+insert into public.whatsapp_config (id) values (1) on conflict (id) do nothing;
 alter table public.whatsapp_config enable row level security;
 drop policy if exists whatsapp_config_owner on public.whatsapp_config;
 create policy whatsapp_config_owner on public.whatsapp_config for all using (public.is_owner()) with check (public.is_owner());
@@ -81,6 +81,11 @@ create or replace function public.wa_payable(o public.orders) returns int langua
               else o.total end
 $$;
 
+-- Consent ticked at checkout (customer.whatsappUpdates). Orders from before the checkbox have none.
+create or replace function public.wa_consent(o public.orders) returns boolean language sql immutable as $$
+  select coalesce(o.customer->>'whatsappUpdates', '') = 'true'
+$$;
+
 create or replace function public.wa_method(p text) returns text language sql immutable as $$
   select case p when 'cod' then 'Cash on Delivery' when 'bank' then 'Bank transfer' when 'easypaisa' then 'Easypaisa'
                 when 'jazzcash' then 'JazzCash' when 'nayapay' then 'NayaPay' when 'sadapay' then 'SadaPay' when 'card' then 'Card'
@@ -92,9 +97,14 @@ create or replace function public.wa_kick() returns void language plpgsql securi
 declare c public.whatsapp_config%rowtype;
 begin
   select * into c from public.whatsapp_config where id = 1;
-  if not coalesce(c.enabled, false) or c.function_url is null or c.hook_secret is null then return; end if;
+  if not coalesce(c.enabled, false) or c.function_url is null then return; end if;
+  -- Only wake the sender when something is due (new, retry, or stuck).
+  if not exists (select 1 from public.whatsapp_messages
+                 where (status = 'queued' or (status in ('failed', 'sending') and attempts < 3)) and next_attempt_at <= now()) then
+    return;
+  end if;
   perform net.http_post(url := c.function_url, body := '{"action":"process"}'::jsonb,
-                        headers := jsonb_build_object('Content-Type', 'application/json', 'x-hook-secret', c.hook_secret));
+                        headers := jsonb_build_object('Content-Type', 'application/json'));
 exception when others then null;
 end $$;
 
@@ -125,12 +135,13 @@ begin
   case p_event
     when 'order_received' then
       return jsonb_build_array(v_name, o.id, v_items, coalesce(v_qty, 0)::text, public.wa_rs(o.subtotal - coalesce(o.discount, 0)),
-                               public.wa_rs(o.shipping), public.wa_rs(o.total), public.wa_method(o.payment_method), coalesce(nullif(v_addr, ''), '-'));
+                               public.wa_rs(o.shipping), public.wa_rs(o.total), public.wa_method(o.payment_method));
     when 'owner_new_order' then
       return jsonb_build_array(o.id, v_name, coalesce(o.phone, '-'), v_items, coalesce(v_qty, 0)::text, public.wa_rs(o.total),
                                public.wa_method(o.payment_method), coalesce(nullif(trim(o.customer->>'city'), ''), '-'));
     when 'order_dispatched' then
-      return jsonb_build_array(v_name, o.id, coalesce(o.courier, '-'), coalesce(o.tracking_code, '-'), public.wa_rs(public.wa_payable(o)));
+      return jsonb_build_array(v_name, o.id, coalesce(o.courier, '-'), coalesce(o.tracking_code, '-'),
+                               'https://nazandco.netlify.app/track-order', public.wa_rs(public.wa_payable(o)));
     when 'out_for_delivery' then
       return jsonb_build_array(v_name, o.id, public.wa_rs(public.wa_payable(o)));
     when 'order_cancelled' then
@@ -150,7 +161,9 @@ declare c public.whatsapp_config%rowtype;
 begin
   select * into c from public.whatsapp_config where id = 1;
   if not coalesce(c.enabled, false) then return new; end if;
-  perform public.wa_queue(new.id, 'order_received', new.phone, public.wa_params(new, 'order_received'));
+  if public.wa_consent(new) then
+    perform public.wa_queue(new.id, 'order_received', new.phone, public.wa_params(new, 'order_received'));
+  end if;
   if c.owner_phone is not null then
     perform public.wa_queue(new.id, 'owner_new_order', c.owner_phone, public.wa_params(new, 'owner_new_order'));
   end if;
@@ -165,6 +178,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_event text;
 begin
   if not coalesce((select enabled from public.whatsapp_config where id = 1), false) then return new; end if;
+  if not public.wa_consent(new) then return new; end if; -- old orders and opted-out customers get nothing
   if new.status is distinct from old.status then
     v_event := case new.status
       when 'confirmed' then 'order_confirmed' when 'packed' then 'order_packed' when 'shipped' then 'order_dispatched'
@@ -208,6 +222,7 @@ begin
   end if;
   select * into o from public.orders where id = p_order_id;
   if not found then raise exception 'Order not found.'; end if;
+  if not public.wa_consent(o) then raise exception 'This customer did not agree to WhatsApp order updates at checkout.'; end if;
   v_recipient := public.wa_number(o.phone);
   if v_recipient is null then raise exception 'The order phone number is not a valid Pakistani mobile number.'; end if;
 
@@ -249,5 +264,16 @@ grant execute on function public.wa_claim(int) to service_role;
 grant execute on function public.wa_receipt(text, text, text) to service_role;
 
 revoke execute on function public.wa_kick() from public, anon, authenticated;
+
+-- Server-side scheduler: retries and anything missed are sent every 5 minutes,
+-- whether or not anyone has the site or admin open.
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'whatsapp-notify';
+  perform cron.schedule('whatsapp-notify', '*/5 * * * *', 'select public.wa_kick()');
+exception when others then
+  raise notice 'pg_cron not available: enable it in Database → Extensions, then re-run this block.';
+end $$;
 revoke execute on function public.wa_queue(text, text, text, jsonb) from public, anon, authenticated;
 revoke execute on function public.wa_params(public.orders, text) from public, anon, authenticated;
