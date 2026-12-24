@@ -136,6 +136,7 @@ function OrderDrawer({ row, onClose, onChanged }) {
   const [form, setForm] = useState({ status: nextStatus(order.status), courier: order.courier || "TCS", tracking: order.trackingCode || "", note: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [sendWhatsApp, setSendWhatsApp] = useState(true);
   const needsCourier = ["shipped", "out_for_delivery"].includes(form.status);
   const source = order.attribution?.lastTouch;
   const { amount: advance, balance, percent } = order.advance;
@@ -150,13 +151,19 @@ function OrderDrawer({ row, onClose, onChanged }) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    /* Opened now, while the tap still counts, so the browser does not block it; filled in once the update is saved. */
+    const chat = sendWhatsApp ? window.open("", "_blank") : null;
     try {
       await updateOrderStatus(order.id, { status: form.status, note: form.note, courier: needsCourier ? form.courier : null, tracking: needsCourier ? form.tracking.trim() : null });
+      const link = waLink(order.phone, customerMessage(order, form.status, needsCourier ? form.tracking.trim() : "", needsCourier ? form.courier : ""));
+      if (chat) chat.location.href = link;
+      else if (sendWhatsApp) window.location.href = link;
       toast(`Order ${order.id} marked as ${statusLabel(form.status).toLowerCase()}.`);
       onChanged(true);
       /* Closing an order puts its items back on sale; reopening takes them out again. */
       if (closing || reopening) catalog.reload();
     } catch (saveError) {
+      chat?.close();
       setError(saveError.message);
     } finally {
       setBusy(false);
@@ -172,11 +179,15 @@ function OrderDrawer({ row, onClose, onChanged }) {
   async function recordPayment(status, options, message) {
     setBusy(true);
     setError("");
+    /* Confirming an order also opens the confirmation message on WhatsApp (same switch as the update form). */
+    const chat = sendWhatsApp && options?.status === "confirmed" ? window.open("", "_blank") : null;
     try {
       await setPaymentStatus(order.id, status, options);
+      if (chat) chat.location.href = waLink(order.phone, customerMessage(order, "confirmed", order.trackingCode, order.courier));
       toast(message);
       onChanged(false);
     } catch (saveError) {
+      chat?.close();
       setError(saveError.message);
     } finally {
       setBusy(false);
@@ -294,8 +305,12 @@ function OrderDrawer({ row, onClose, onChanged }) {
             <Button type="submit" variant="navy" size="sm" disabled={busy}>
               {busy ? "Saving…" : "Save update"}
             </Button>
+            <label className="flex items-center gap-2 text-[13px] font-semibold text-navy">
+              <input type="checkbox" className="size-4 accent-navy" checked={sendWhatsApp} onChange={(event) => setSendWhatsApp(event.target.checked)} />
+              Open WhatsApp with the message after saving
+            </label>
             <a href={waLink(order.phone, customerMessage(order, form.status, form.tracking, form.courier))} target="_blank" rel="noreferrer" className="text-[13px] font-semibold text-teal hover:underline">
-              Send this update on WhatsApp
+              Preview / send without saving
             </a>
           </div>
         </form>
@@ -344,15 +359,22 @@ export default function OrdersPage() {
     setPages(1);
   };
 
-  const loadOrder = (id) =>
+  const loadOrder = (id, openWhatsApp = false) =>
     fetchOrder(id)
-      .then(setSelected)
+      .then((row) => {
+        setSelected(row);
+        if (!openWhatsApp) return;
+        /* "Confirm on WhatsApp" in the phone notification: open the customer's chat with the message ready to send. */
+        const order = mapOrder(row);
+        setParams({ order: id }, { replace: true });
+        window.location.href = waLink(order.phone, customerMessage(order, order.status, order.trackingCode, order.courier));
+      })
       .catch((error) => toast(error.message, { type: "error" }));
 
-  /* /admin/orders?order=NZ-... opens that order directly (used by phone notifications). */
+  /* /admin/orders?order=NZ-... opens that order directly (used by phone notifications); &wa=1 also opens WhatsApp. */
   const linkedOrder = params.get("order");
   useEffect(() => {
-    if (linkedOrder) loadOrder(linkedOrder);
+    if (linkedOrder) loadOrder(linkedOrder, params.get("wa") === "1");
   }, [linkedOrder]);
 
   /* New and changed orders show up without refreshing the page, including the one that is open. */
