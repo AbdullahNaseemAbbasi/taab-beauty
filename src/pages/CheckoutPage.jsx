@@ -198,8 +198,10 @@ export default function CheckoutPage() {
       postalCode: form.postalCode.trim(),
       instructions: form.instructions.trim(),
       // Consent for order-status messages on WhatsApp (no marketing). Recorded with the order.
-      whatsappUpdates: form.whatsappUpdates !== false,
-      whatsappConsentAt: form.whatsappUpdates !== false ? new Date().toISOString() : null,
+      ...(site.whatsappUpdates && {
+        whatsappUpdates: form.whatsappUpdates !== false,
+        whatsappConsentAt: form.whatsappUpdates !== false ? new Date().toISOString() : null,
+      }),
     };
     try {
       localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer));
@@ -265,10 +267,12 @@ export default function CheckoutPage() {
               <Field label="Mobile number" required error={errors.phone} hint="We send order updates on WhatsApp.">
                 <Input type="tel" value={form.phone} onChange={update("phone")} autoComplete="tel" inputMode="tel" className="text-[16px]" placeholder="0300 1234567" aria-invalid={Boolean(errors.phone)} />
               </Field>
-              <label className="flex items-start gap-2 text-[13px] text-ink sm:col-span-2">
-                <input type="checkbox" className="mt-0.5 size-4 accent-navy" checked={form.whatsappUpdates !== false} onChange={(event) => setForm({ ...form, whatsappUpdates: event.target.checked })} />
-                <span>Send my order updates (confirmation, dispatch and delivery) to this number on WhatsApp. No promotional messages.</span>
-              </label>
+              {site.whatsappUpdates && (
+                <label className="flex items-start gap-2 text-[13px] text-ink sm:col-span-2">
+                  <input type="checkbox" className="mt-0.5 size-4 accent-navy" checked={form.whatsappUpdates !== false} onChange={(event) => setForm({ ...form, whatsappUpdates: event.target.checked })} />
+                  <span>Send my order updates (confirmation, dispatch and delivery) to this number on WhatsApp. No promotional messages.</span>
+                </label>
+              )}
             </div>
           </fieldset>
 

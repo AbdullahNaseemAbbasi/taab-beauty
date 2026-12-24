@@ -75,6 +75,9 @@ export const site = {
 
   /* Empty = build the line from the delivery and advance settings. */
   announcement: { message: "", link: { label: "Shop new arrivals", to: "/new-arrivals" } },
+  /* Automatic WhatsApp order messages (supabase whatsapp_config). Keep false until they are switched on there:
+     while false, checkout does not show or record the WhatsApp consent box. */
+  whatsappUpdates: false,
 };
 
 export const paymentLabel = (id) => site.payments.methods.find((method) => method.id === id)?.label || (id === cashOnDelivery.id ? cashOnDelivery.label : id);

@@ -67,11 +67,26 @@ async function describeShop({ department, group, type }, origin) {
 }
 
 async function describe(kind, slug, origin) {
-  if (kind !== "product") {
+  if (kind !== "product" && kind !== "bundle") {
     const found = kind === "department" && sectionByDepartment[slug] ? { department: sectionByDepartment[slug] } : findBySlug(sections, slug);
     if (found) return describeShop(found, origin);
   }
   const id = encodeURIComponent(slug);
+  if (kind === "bundle") {
+    const row = await fetchRow("bundles", `slug=eq.${id}&active=eq.true`, "name,description,price,items");
+    if (!row || row === MISSING) return row;
+    /* The photo of the first item in the deal. */
+    const first = row.items?.[0]?.product_id;
+    const product = first ? await fetchRow("products", `id=eq.${encodeURIComponent(first)}`, "images") : null;
+    return {
+      title: `${row.name} · Bundle Deal ${rupees(row.price)}`,
+      description: shorten(row.description) || `${row.name}, delivered across Pakistan.`,
+      image: imageUrl(product?.images?.[0], origin),
+      imageAlt: row.name,
+      type: "product",
+      price: row.price,
+    };
+  }
   if (kind === "product") {
     const row = await fetchRow("products", `slug=eq.${id}&active=eq.true`, "name,description,price,images,brands(name)");
     if (!row || row === MISSING) return row;
@@ -114,7 +129,7 @@ export default async (request, context) => {
     kind = "shop";
     slug = shortSlug(first, slug);
   }
-  if (extra || !slug || !["product", "shop", "department"].includes(kind)) return;
+  if (extra || !slug || !["product", "bundle", "shop", "department"].includes(kind)) return;
 
   let info = null;
   try {
@@ -164,4 +179,4 @@ export default async (request, context) => {
   return new Response(html, { status: response.status, headers });
 };
 
-export const config = { path: ["/product/*", "/shop/*", "/department/*", "/fabrics", "/fabrics/*", "/makeup", "/makeup/*", "/beauty", "/beauty/*", "/electronics", "/home-living", "/home-living/*"] };
+export const config = { path: ["/product/*", "/bundle/*","/shop/*", "/department/*", "/fabrics", "/fabrics/*", "/makeup", "/makeup/*", "/beauty", "/beauty/*", "/electronics", "/home-living", "/home-living/*"] };

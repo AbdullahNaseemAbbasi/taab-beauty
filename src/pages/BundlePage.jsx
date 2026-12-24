@@ -13,6 +13,7 @@ import { formatPrice } from "../lib/format.js";
 import { img, imageProps } from "../lib/images.js";
 import { variantStock } from "../lib/catalog.js";
 import { MAX_LINE_QUANTITY } from "../lib/cart.js";
+import { bundleVariantId } from "../lib/bundles.js";
 import { useStore } from "../store/StoreProvider.jsx";
 import { ecommerce } from "../analytics/ecommerce.js";
 
@@ -23,7 +24,7 @@ export default function BundlePage() {
   const { bundleBySlug, settings } = useCatalog();
   const bundle = bundleBySlug[slug] || null;
   const { addToCart, toast } = useStore();
-  const [variantId, setVariantId] = useState(null);
+  const [choices, setChoices] = useState({});
   const [quantity, setQuantity] = useState(1);
 
   useSeo(
@@ -36,18 +37,20 @@ export default function BundlePage() {
     if (!bundle) return;
     ecommerce.viewItem(bundle); // value = the bundle price
     setQuantity(1);
-    setVariantId(bundle.variants?.options.find((option) => option.stock > 0)?.id || null);
+    /* Each choice starts on its first option in stock. */
+    setChoices(Object.fromEntries(bundle.pickParts.map((part) => [part.product.id, part.product.variants.options.find((option) => option.stock >= part.quantity)?.id || null])));
   }, [bundle?.id]);
 
   if (!bundle) return <NotFoundPage />;
 
-  const stock = variantStock(bundle, variantId);
+  const variantId = bundleVariantId(bundle, choices);
+  const stock = bundle.variants && !variantId ? 0 : variantStock(bundle, variantId);
   const cash = settings.payments.advancePercent <= 0;
   const threshold = settings.shipping.freeShippingThreshold;
   const freeDelivery = bundle.price >= threshold;
   const add = (openDrawer = true) => {
     if (bundle.variants && !variantId) {
-      toast(`Please choose a ${bundle.variants.label.toLowerCase()} first.`, { type: "error" });
+      toast("Please make your choice for every item first.", { type: "error" });
       return false;
     }
     return addToCart(bundle, { quantity, variantId, openDrawer });
@@ -91,27 +94,31 @@ export default function BundlePage() {
           </ul>
 
           <div className="mt-5 space-y-5">
-            {bundle.variants && (
-              <div>
+            {bundle.pickParts.map((part) => (
+              <div key={part.product.id}>
                 <p className="text-[14px] font-semibold text-navy">
-                  {bundle.pickPart.product.name} – {bundle.variants.label}: <span className="font-normal text-ink">{bundle.variants.options.find((option) => option.id === variantId)?.name || "Select"}</span>
+                  {part.product.name} – {part.product.variants.label}: <span className="font-normal text-ink">{part.product.variants.options.find((option) => option.id === choices[part.product.id])?.name || "Select"}</span>
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {bundle.variants.options.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setVariantId(option.id)}
-                      aria-pressed={option.id === variantId}
-                      disabled={option.stock <= 0}
-                      className={`min-w-11 rounded-full border-2 px-4 py-2 text-[14px] font-semibold ${option.id === variantId ? "border-navy bg-navy text-white" : "border-line bg-white text-navy hover:border-navy"} ${option.stock <= 0 ? "line-through opacity-50" : ""}`}
-                    >
-                      {option.name}
-                    </button>
-                  ))}
+                  {part.product.variants.options.map((option) => {
+                    const active = option.id === choices[part.product.id];
+                    const out = option.stock < part.quantity;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setChoices((current) => ({ ...current, [part.product.id]: option.id }))}
+                        aria-pressed={active}
+                        disabled={out}
+                        className={`min-w-11 rounded-full border-2 px-4 py-2 text-[14px] font-semibold ${active ? "border-navy bg-navy text-white" : "border-line bg-white text-navy hover:border-navy"} ${out ? "line-through opacity-50" : ""}`}
+                      >
+                        {option.name}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            )}
+            ))}
             {stock > 0 && (
               <div className="space-y-2">
                 {cash && (
