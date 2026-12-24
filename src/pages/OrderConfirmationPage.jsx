@@ -21,7 +21,7 @@ import { EVENTS } from "../analytics/events.js";
 
 const closed = ["cancelled", "failed", "returned", "refunded"];
 
-/* Prefilled WhatsApp message the customer sends with the payment receipt. */
+/* Prefilled WhatsApp message the customer sends with the payment receipt, or to confirm a cash on delivery order. */
 export function orderWhatsAppMessage(order) {
   const plan = paymentPlan(order.totals.total, order.advance);
   const method = paymentLabel(order.payment);
@@ -36,6 +36,7 @@ export function orderWhatsAppMessage(order) {
     plan.balance > 0 && plan.advance > 0 ? `Balance on delivery: ${formatPrice(plan.balance)}` : null,
     `Name: ${order.customer?.name || ""}`,
     `Address: ${order.customer?.address || ""}, ${order.customer?.city || ""}`,
+    order.payment === "cod" && plan.advance <= 0 && order.status === "created" ? "\nPlease confirm my order." : null,
   ]
     .filter((line) => line !== null)
     .join("\n");
@@ -64,6 +65,15 @@ export function PaymentCard({ order, whatsapp, onShare }) {
           </p>
           <p className="mt-1 font-display text-[22px] font-extrabold sm:text-[26px]">Pay {formatPrice(order.totals.total)} when your order arrives</p>
           <p className="mt-1 text-[14px] text-ink">{order.totals.shipping > 0 ? `This includes the ${formatPrice(order.totals.shipping)} delivery charge.` : "Delivery is free on this order."} Nothing to pay now. Please keep the amount ready for the courier.</p>
+          {/* The customer writes first, so the shop's WhatsApp greeting answers by itself and the chat is open for updates. */}
+          {whatsapp && order.status === "created" && (
+            <div className="print:hidden">
+              <Button href={whatsapp} target="_blank" rel="noreferrer" variant="whatsapp" className="mt-4 w-full sm:w-auto" onClick={onShare}>
+                <WhatsAppIcon className="size-5" /> Confirm my order on WhatsApp
+              </Button>
+              <p className="mt-2 text-[13px] text-ink">Your order details are already written. Just press send.</p>
+            </div>
+          )}
         </div>
       );
     return (
