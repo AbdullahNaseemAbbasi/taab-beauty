@@ -8,6 +8,7 @@ import { shortAddresses } from "./lib/shopNav.js";
 const ShopPage = lazy(() => import("./pages/ShopPage.jsx"));
 const SearchPage = lazy(() => import("./pages/SearchPage.jsx"));
 const ProductPage = lazy(() => import("./pages/ProductPage.jsx"));
+const BundlePage = lazy(() => import("./pages/BundlePage.jsx"));
 const CartPage = lazy(() => import("./pages/CartPage.jsx"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage.jsx"));
 const OrderConfirmationPage = lazy(() => import("./pages/OrderConfirmationPage.jsx"));
@@ -64,6 +65,7 @@ export default function App() {
                 <Route path="best-sellers" element={<ShopPage mode="collection" collection="best-sellers" />} />
                 <Route path="search" element={<SearchPage />} />
                 <Route path="product/:slug" element={<ProductPage />} />
+                <Route path="bundle/:slug" element={<BundlePage />} />
                 <Route path="cart" element={<CartPage />} />
                 <Route path="checkout" element={<CheckoutPage />} />
                 <Route path="order/:id" element={<OrderConfirmationPage />} />

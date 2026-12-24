@@ -83,7 +83,9 @@ function reducer(state, action) {
 const StoreContext = createContext(null);
 
 export function StoreProvider({ children }) {
-  const { productById, settings } = useCatalog();
+  const { productById, bundleById, settings } = useCatalog();
+  /* Bundle deals live in the bag as lines whose productId is "bundle:<id>". */
+  const cartIndex = useMemo(() => ({ ...productById, ...bundleById }), [productById, bundleById]);
   const [state, dispatch] = useReducer(reducer, undefined, loadState);
   const toastTimers = useRef({});
 
@@ -110,7 +112,7 @@ export function StoreProvider({ children }) {
   const setUI = useCallback((patch) => dispatch({ type: "ui/set", patch }), []);
   const addRecent = useCallback((productId) => dispatch({ type: "recent/add", productId }), []);
 
-  const lines = useMemo(() => enrichLines(state.cart.lines, productById), [state.cart.lines, productById]);
+  const lines = useMemo(() => enrichLines(state.cart.lines, cartIndex), [state.cart.lines, cartIndex]);
   const totals = useMemo(() => computeTotals(lines, state.cart.coupon, settings.shipping), [lines, state.cart.coupon, settings.shipping]);
 
   const addToCart = useCallback(
@@ -170,6 +172,7 @@ export function StoreProvider({ children }) {
 
   const applyCoupon = useCallback(
     async (code) => {
+      if (lines.some((line) => line.product.isBundle)) return { valid: false, error: "Discount codes cannot be combined with bundle deals." };
       try {
         const result = await validateCoupon(code, totals.subtotal);
         ecommerce.coupon(code, Boolean(result.valid), result.discount || 0);
@@ -182,7 +185,7 @@ export function StoreProvider({ children }) {
         return { valid: false, error: error.message };
       }
     },
-    [totals.subtotal, toast]
+    [lines, totals.subtotal, toast]
   );
 
   /*

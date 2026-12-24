@@ -54,10 +54,15 @@ export async function placeOrder({ customer, lines, coupon, payment, notes, clie
     customer,
     payment,
     notes: notes || "",
-    couponCode: coupon?.code || null,
+    /* Codes do not stack on bundle deals; the server refuses the pair, so the code is left out. */
+    couponCode: lines.some((line) => line.product.isBundle) ? null : coupon?.code || null,
     attribution: attributionForOrder(),
     clientRef,
-    lines: lines.map((line) => ({ productId: line.product.id, variantId: line.variantId || null, quantity: line.quantity })),
+    lines: lines.map((line) =>
+      line.product.isBundle
+        ? { bundleId: line.product.bundleId, variantId: line.variantId || null, quantity: line.quantity }
+        : { productId: line.product.id, variantId: line.variantId || null, quantity: line.quantity }
+    ),
   };
   const { data: order, error } = await supabase.rpc("place_order", { p_payload: payload });
   if (error) throw toError(error, "We could not place your order. Please try again or message us on WhatsApp.");

@@ -88,12 +88,13 @@ function groupFaqs(rows) {
 
 /* What pages see before the first load finishes, or after it fails. */
 export function emptyCatalog() {
-  return { products: [], categories: [], departments: [], brands: [], concerns: [], reviews: [], faqs: [], settings: buildSettings(), source: "empty" };
+  return { products: [], categories: [], departments: [], brands: [], concerns: [], reviews: [], faqs: [], settings: buildSettings(), bundles: [], source: "empty" };
 }
 
 export async function fetchCatalog() {
   if (!isLive) return emptyCatalog();
 
+  const bundlesRequest = Promise.resolve(supabase.from("bundles").select("*").eq("active", true).order("sort")).catch((error) => ({ error, data: null }));
   const [products, categories, departments, brands, concerns, reviews, faqs, settings] = await Promise.all([
     supabase.from("products").select("*, brands(name)").eq("active", true).order("created_at", { ascending: true }),
     supabase.from("categories").select("*").eq("active", true).order("sort_order"),
@@ -107,6 +108,8 @@ export async function fetchCatalog() {
 
   const failed = [products, categories, departments, brands, concerns, reviews, faqs, settings].find((result) => result.error);
   if (failed) throw toError(failed.error, "Could not load the catalogue.");
+  /* Bundle deals are optional: if they cannot load, the rest of the store still works. */
+  const bundles = await bundlesRequest;
 
   /* Contact details and payment accounts are merged into the shared config before anything renders. */
   const byKey = Object.fromEntries(settings.data.map((row) => [row.key, row.value]));
@@ -125,6 +128,7 @@ export async function fetchCatalog() {
     reviews: reviews.data.map(mapReview),
     faqs: groupFaqs(faqs.data),
     settings: buildSettings(byKey.shipping),
+    bundles: bundles.error ? [] : bundles.data,
     source: "supabase",
   };
 }

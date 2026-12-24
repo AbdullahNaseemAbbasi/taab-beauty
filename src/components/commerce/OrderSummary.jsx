@@ -28,6 +28,17 @@ export function CouponInput() {
     if (result.valid) setCode("");
   }
 
+  const hasBundle = cart.lines.some((line) => line.product?.isBundle);
+  if (cart.coupon && hasBundle) {
+    return (
+      <div className="flex w-full items-center justify-between rounded-xl bg-coral-50 px-4 py-3 text-[13px] text-ink">
+        <span>{cart.coupon.code} is not used: discount codes cannot be combined with bundle deals.</span>
+        <button type="button" onClick={removeCoupon} aria-label="Remove coupon" title="Remove coupon" className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-white">
+          <CloseIcon className="size-4" />
+        </button>
+      </div>
+    );
+  }
   if (cart.coupon) {
     const waiting = !couponApplies(cart.coupon, cart.totals.subtotal);
     return (
@@ -119,7 +130,7 @@ export default function OrderSummary({ lines, totals, coupon, advance, showItems
         </div>
         {totals.discount > 0 && (
           <div className="flex justify-between text-success">
-            <dt>Discount {coupon?.code ? `(${coupon.code})` : ""}</dt>
+            <dt>{!coupon?.code && lines.some((line) => /Bundle /.test(line.variant?.name || line.variant || "")) ? "Bundle saving" : `Discount ${coupon?.code ? `(${coupon.code})` : ""}`}</dt>
             <dd className="font-semibold">- {formatPrice(totals.discount)}</dd>
           </div>
         )}

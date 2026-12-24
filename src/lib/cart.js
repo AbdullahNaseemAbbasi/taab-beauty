@@ -46,6 +46,8 @@ const defaultShipping = { freeShippingThreshold: 7000, shippingFee: 250 };
 
 export function computeTotals(enrichedLines, coupon = null, shipping = defaultShipping) {
   const subtotal = enrichedLines.reduce((sum, line) => sum + line.lineTotal, 0);
+  /* A bundle already carries its deal price; discount codes do not stack on it (same rule as place_order). */
+  if (enrichedLines.some((line) => line.product?.isBundle)) coupon = null;
   const discount = couponDiscount(coupon, subtotal);
   const afterDiscount = Math.max(subtotal - discount, 0);
   const freeShipping = afterDiscount >= shipping.freeShippingThreshold || (coupon?.type === "shipping" && couponApplies(coupon, subtotal));

@@ -3,6 +3,7 @@ import { fetchCatalog, emptyCatalog, subscribeToCatalogChanges, stockOnlyUpdate 
 import { isLive } from "../api/client.js";
 import { collections } from "../lib/collections.js";
 import { buildShopNav } from "../lib/shopNav.js";
+import { buildBundle } from "../lib/bundles.js";
 
 /*
  * Loads the storefront dataset once and exposes it to every page. Pages see a
@@ -73,13 +74,19 @@ export function CatalogProvider({ children }) {
     const categoryBySlug = index(data.categories, "slug");
     /* Departments under the name and address customers see, each with its group buttons (see lib/shopNav.js). */
     const { departments, groupByProduct } = buildShopNav(data);
+    const productById = index(data.products);
+    /* Bundle deals as product-like objects (see lib/bundles.js); stock follows the components live. */
+    const bundles = (data.bundles || []).map((row) => buildBundle(row, productById)).filter(Boolean);
     return {
+      bundles,
+      bundleBySlug: index(bundles, "slug"),
+      bundleById: index(bundles),
       status: state.status,
       error: state.error,
       reload: load,
       updateProduct,
       products: data.products,
-      productById: index(data.products),
+      productById,
       productBySlug: index(data.products, "slug"),
       categories: data.categories,
       categoryBySlug,
