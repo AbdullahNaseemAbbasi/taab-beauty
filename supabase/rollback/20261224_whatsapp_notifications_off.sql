@@ -1,0 +1,20 @@
+-- Undo 20261224000001_whatsapp_notifications.sql. Touches only objects that migration created;
+-- orders, items, stock and the ntfy trigger (orders_notify) are not affected.
+do $$ begin perform cron.unschedule(jobid) from cron.job where jobname = 'whatsapp-notify'; exception when others then null; end $$;
+drop trigger if exists orders_whatsapp_insert on public.orders;
+drop trigger if exists orders_whatsapp_update on public.orders;
+drop function if exists public.admin_whatsapp_send(text, text);
+drop function if exists public.wa_order_inserted();
+drop function if exists public.wa_order_updated();
+drop function if exists public.wa_claim(int);
+drop function if exists public.wa_receipt(text, text, text);
+drop function if exists public.wa_kick();
+drop function if exists public.wa_queue(text, text, text, jsonb);
+drop function if exists public.wa_params(public.orders, text);
+drop function if exists public.wa_payable(public.orders);
+drop function if exists public.wa_consent(public.orders);
+drop function if exists public.wa_method(text);
+drop function if exists public.wa_rs(int);
+drop function if exists public.wa_number(text);
+drop table if exists public.whatsapp_messages;
+drop table if exists public.whatsapp_config;
