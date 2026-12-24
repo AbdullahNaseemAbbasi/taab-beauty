@@ -19,3 +19,8 @@ enable_signup = true
 # turn it on after connecting a real SMTP provider.
 enable_confirmations = false
 double_confirm_changes = false
+
+# WhatsApp order messages. Called by the database (x-hook-secret) and by Meta's
+# webhook (signed with the app secret), so it checks its own auth instead of a JWT.
+[functions.whatsapp-notify]
+verify_jwt = false

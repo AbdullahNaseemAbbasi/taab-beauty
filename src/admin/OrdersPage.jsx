@@ -8,7 +8,7 @@ import { SearchIcon, WhatsAppIcon, PhoneIcon, CheckIcon } from "../components/ui
 import OrderSummary from "../components/commerce/OrderSummary.jsx";
 import OrderTimeline from "../components/commerce/OrderTimeline.jsx";
 import { orderPaymentLabel, paymentStatusLabel } from "../components/commerce/PaymentPlan.jsx";
-import { fetchOrders, fetchOrder, updateOrderStatus, setPaymentStatus, subscribeToAdminChanges } from "../api/admin.js";
+import { fetchOrders, fetchOrder, updateOrderStatus, setPaymentStatus, subscribeToAdminChanges, fetchWhatsAppLog, sendWhatsAppMessage } from "../api/admin.js";
 import { hydrateOrder } from "../lib/cart.js";
 import { formatDate, formatPrice } from "../lib/format.js";
 import { site, paymentLabel } from "../config/site.js";
@@ -26,6 +26,73 @@ const filters = [
   { id: "closed", label: "Cancelled / returned" },
 ];
 const PAGE_SIZE = 100;
+
+const WA_EVENTS = [
+  ["order_received", "Order received"],
+  ["owner_new_order", "New order (to you)"],
+  ["order_confirmed", "Order confirmed"],
+  ["order_packed", "Order packed"],
+  ["order_dispatched", "Order dispatched"],
+  ["out_for_delivery", "Out for delivery"],
+  ["order_delivered", "Order delivered"],
+  ["order_cancelled", "Order cancelled"],
+  ["delivery_failed", "Delivery attempt failed"],
+  ["return_received", "Return request received"],
+  ["payment_received", "Online payment received"],
+];
+const waEventLabel = (id) => (WA_EVENTS.find(([key]) => key === id) || [id, id])[1];
+const waTone = (status) => ({ delivered: "success", read: "success", sent: "teal", queued: "gold", sending: "gold" }[status] || "danger");
+
+/* Automatic WhatsApp messages for this order, with resend and the two manual-only messages. */
+function WhatsAppLog({ orderId, status }) {
+  const [rows, setRows] = useState(null);
+  const [event, setEvent] = useState("delivery_failed");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const load = () => fetchWhatsAppLog(orderId).then(setRows).catch(() => setRows(false));
+  useEffect(() => { load(); }, [orderId, status]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (rows === false || rows === null) return null; // not set up yet
+  async function send(which) {
+    setBusy(true);
+    setNote("");
+    try {
+      await sendWhatsAppMessage(orderId, which);
+      setNote(`${waEventLabel(which)} queued.`);
+      setTimeout(load, 2500);
+    } catch (err) {
+      setNote(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="rounded-2xl border border-line p-4">
+      <h3 className="text-[12px] font-bold uppercase tracking-[0.2em] text-teal">Automatic WhatsApp messages</h3>
+      {rows.length === 0 ? <p className="mt-2 text-[14px] text-ink">None sent for this order.</p> : (
+        <ul className="mt-3 space-y-2 text-[14px]">
+          {rows.map((row) => (
+            <li key={row.id} className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-navy">{waEventLabel(row.event)}</span>
+              <Badge tone={waTone(row.status)}>{row.status}</Badge>
+              <span className="text-[12px] text-ink-light">{formatDate(row.updated_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+              {row.last_error && <span className="w-full text-[12px] text-coral">{row.last_error}</span>}
+              {row.event !== "owner_new_order" && ["failed", "skipped"].includes(row.status) && (
+                <button type="button" disabled={busy} onClick={() => send(row.event)} className="text-[13px] font-semibold text-teal hover:underline">Resend</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Select value={event} onChange={(e) => setEvent(e.target.value)} className="h-10 w-60 py-0 text-[14px]" aria-label="WhatsApp message">
+          {WA_EVENTS.filter(([key]) => key !== "owner_new_order").map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </Select>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => send(event)}>Send to customer</Button>
+      </div>
+      {note && <p className="mt-2 text-[13px] text-ink">{note}</p>}
+    </section>
+  );
+}
 
 const paymentTone = (status) => ({ pending: "gold", advance_paid: "teal", paid: "success" }[status] || "danger");
 
@@ -232,6 +299,8 @@ function OrderDrawer({ row, onClose, onChanged }) {
             </a>
           </div>
         </form>
+
+        <WhatsAppLog orderId={order.id} status={order.status} />
 
         <OrderSummary lines={order.lines} totals={order.totals} coupon={order.coupon} advance={order.advance} editable={false} title="Items" />
 

@@ -238,6 +238,17 @@ export async function sendTestNotification() {
   return unwrap(await supabase.rpc("admin_test_notification"), "Could not send the test notification.");
 }
 
+/* Automatic WhatsApp messages (WhatsApp Business Platform) for one order. */
+export async function fetchWhatsAppLog(orderId) {
+  return unwrap(
+    await supabase.from("whatsapp_messages").select("id, event, recipient, status, attempts, last_error, created_at, updated_at").eq("order_id", orderId).order("id"),
+    "Could not load the WhatsApp messages.",
+  ) || [];
+}
+export async function sendWhatsAppMessage(orderId, event) {
+  return unwrap(await supabase.rpc("admin_whatsapp_send", { p_order_id: orderId, p_event: event }), "Could not send the WhatsApp message.");
+}
+
 /* ------------------------------------------------------------ catalogue */
 const inUse = (error, fallback, hint) => (error && /foreign key|violates/i.test(error.message) ? new Error(hint) : toError(error, fallback));
 
