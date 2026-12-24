@@ -345,7 +345,7 @@ export default function AccountPage() {
           </button>
         </div>
       </PageHeader>
-      <section className="wrap grid gap-8 py-8 sm:py-10 lg:grid-cols-[240px_1fr] lg:items-start">
+      <section className="wrap grid grid-cols-1 gap-8 py-8 sm:py-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
         <nav className="no-scrollbar flex gap-2 overflow-x-auto lg:flex-col">
           {tabs.map(({ id, label, Icon }) => (
             <button key={id} type="button" onClick={() => setTab(id)} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-semibold ${tab === id ? "bg-navy text-white" : "bg-tint text-navy hover:bg-line"}`}>

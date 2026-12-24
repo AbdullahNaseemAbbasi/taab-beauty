@@ -171,7 +171,7 @@ export default function ProductPage() {
     {
       title: "Specifications",
       content: (
-        <dl className="grid grid-cols-[130px_1fr] gap-x-3 gap-y-2">
+        <dl className="grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 [overflow-wrap:anywhere] gap-y-2">
           {specs.map((spec) => (
             <div key={spec.label} className="contents">
               <dt className="font-semibold text-navy">{spec.label}</dt><dd>{spec.value}</dd>
@@ -202,10 +202,13 @@ export default function ProductPage() {
         <Breadcrumbs items={crumbs} />
       </div>
 
-      <section className="wrap grid gap-8 py-6 sm:py-8 lg:grid-cols-2 lg:gap-14">
-        <ProductGallery key={product.id} product={product} shown={variantImageIndex(product, variantId)} />
+      {/* grid-cols-1 = minmax(0, 1fr): without it the column grows to fit the long thumbnail strip and design buttons, and phones (iOS WebKit most of all) zoom the whole page out. */}
+      <section className="wrap grid grid-cols-1 gap-8 py-6 sm:py-8 lg:grid-cols-2 lg:gap-14">
+        <div className="min-w-0">
+          <ProductGallery key={product.id} product={product} shown={variantImageIndex(product, variantId)} />
+        </div>
 
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           {product.brand && (
             <Link to={`/shop?brand=${encodeURIComponent(product.brand)}`} className="-my-2 inline-block py-2 text-[12px] font-bold uppercase tracking-[0.2em] text-teal hover:underline">
               {product.brand}
