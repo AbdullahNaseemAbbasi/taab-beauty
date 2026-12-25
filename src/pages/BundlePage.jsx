@@ -10,6 +10,7 @@ import ProductGallery from "../components/product/ProductGallery.jsx";
 import DispatchCountdown from "../components/commerce/DispatchCountdown.jsx";
 import { useCatalog } from "../catalog/CatalogProvider.jsx";
 import { formatPrice } from "../lib/format.js";
+import { deliveryChargeText } from "../lib/storeText.js";
 import { img, imageProps } from "../lib/images.js";
 import { variantStock } from "../lib/catalog.js";
 import { MAX_LINE_QUANTITY } from "../lib/cart.js";
@@ -46,8 +47,6 @@ export default function BundlePage() {
   const variantId = bundleVariantId(bundle, choices);
   const stock = bundle.variants && !variantId ? 0 : variantStock(bundle, variantId);
   const cash = settings.payments.advancePercent <= 0;
-  const threshold = settings.shipping.freeShippingThreshold;
-  const freeDelivery = bundle.price >= threshold;
   const add = (openDrawer = true) => {
     if (bundle.variants && !variantId) {
       toast("Please make your choice for every item first.", { type: "error" });
@@ -74,7 +73,7 @@ export default function BundlePage() {
             {stock <= 0 ? <Badge tone="danger">Out of stock</Badge> : stock <= 5 ? <Badge tone="coral">Only {stock} left</Badge> : <Badge tone="success" className="gap-1"><CheckIcon className="size-3" /> In stock</Badge>}
           </div>
           <p className="mt-2 text-[14px] text-ink">
-            {freeDelivery ? "Free delivery included." : `Delivery ${formatPrice(settings.shipping.shippingFee)}, free on orders of ${formatPrice(threshold)} or more.`}
+            {deliveryChargeText(settings)}
           </p>
 
           <h2 className="mt-6 text-[14px] font-semibold text-navy">What's inside</h2>
@@ -143,7 +142,7 @@ export default function BundlePage() {
 
           {bundle.description && <p className="mt-6 text-[16px] leading-[1.7] text-ink">{bundle.description}</p>}
           <ul className="mt-6 grid gap-3 rounded-2xl bg-tint p-4 text-[13px] text-navy sm:grid-cols-2">
-            <li className="flex items-center gap-2"><TruckIcon className="size-5 shrink-0 text-teal" /> {settings.shipping.estimatedDays}, free over {formatPrice(threshold)}</li>
+            <li className="flex items-center gap-2"><TruckIcon className="size-5 shrink-0 text-teal" /> Delivered in {settings.shipping.estimatedDays}</li>
             <li className="flex items-center gap-2"><RefreshIcon className="size-5 shrink-0 text-teal" /> 7-day easy returns</li>
           </ul>
         </div>

@@ -42,23 +42,35 @@ export function couponDiscount(coupon, subtotal) {
   return 0;
 }
 
-const defaultShipping = { freeShippingThreshold: 7000, shippingFee: 250 };
+const defaultShipping = { shippingFee: 250 };
 
-export function computeTotals(enrichedLines, coupon = null, shipping = defaultShipping) {
+/* The flat delivery fee is for Karachi only. Same test as place_order in the database. */
+export function isKarachi(city) {
+  const typed = String(city ?? "").trim().toLowerCase();
+  return typed === "khi" || typed.includes("karachi") || typed.includes("کراچی");
+}
+
+/*
+ * totals.delivery says what the delivery line means:
+ * "fee" = the amount in totals.shipping, "pending" = outside Karachi, we tell the customer the charge later
+ * (not in the total), "unknown" = no city given yet, "free" = a free delivery code.
+ */
+export function computeTotals(enrichedLines, coupon = null, shipping = defaultShipping, city = "") {
   const subtotal = enrichedLines.reduce((sum, line) => sum + line.lineTotal, 0);
   /* A bundle already carries its deal price; discount codes do not stack on it (same rule as place_order). */
   if (enrichedLines.some((line) => line.product?.isBundle)) coupon = null;
   const discount = couponDiscount(coupon, subtotal);
   const afterDiscount = Math.max(subtotal - discount, 0);
-  const freeShipping = afterDiscount >= shipping.freeShippingThreshold || (coupon?.type === "shipping" && couponApplies(coupon, subtotal));
-  const fee = enrichedLines.length === 0 || freeShipping ? 0 : shipping.shippingFee;
+  const freeCode = coupon?.type === "shipping" && couponApplies(coupon, subtotal);
+  const delivery = freeCode ? "free" : !String(city ?? "").trim() ? "unknown" : isKarachi(city) ? "fee" : "pending";
+  const fee = enrichedLines.length > 0 && delivery === "fee" ? shipping.shippingFee : 0;
   return {
     subtotal,
     discount,
     shipping: fee,
+    delivery,
     total: afterDiscount + fee,
     itemCount: enrichedLines.reduce((sum, line) => sum + line.quantity, 0),
-    freeShippingRemaining: freeShipping ? 0 : Math.max(shipping.freeShippingThreshold - afterDiscount, 0),
   };
 }
 
@@ -67,6 +79,8 @@ export function hydrateOrder(order, { productById = {}, productBySlug = {} } = {
   if (!order) return null;
   return {
     ...order,
+    /* place_order marks orders whose delivery charge the customer is still to be told. */
+    totals: { ...order.totals, delivery: order.totals?.shipping > 0 ? "fee" : order.customer?.deliveryPending ? "pending" : "free" },
     lines: (order.lines || []).map((line) => {
       const product = (line.productId && productById[line.productId]) || (line.slug && productBySlug[line.slug]) || null;
       const unitPrice = line.unitPrice ?? product?.price ?? 0;

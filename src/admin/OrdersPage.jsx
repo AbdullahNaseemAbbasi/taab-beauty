@@ -106,10 +106,13 @@ function customerMessage(order, status, tracking, courier) {
   const track = `${site.url}/track-order?id=${order.id}&phone=${order.phone}`;
   const { amount: advance, balance } = order.advance;
   const owes = balance > 0 && order.paymentStatus !== "paid";
+  /* Outside Karachi the delivery charge is agreed with the customer and is not in the order total. */
+  const pending = order.totals.delivery === "pending";
+  const due = `${formatPrice(balance)}${pending ? " plus the delivery charge" : ""}`;
   const account = site.payments.methods.find((method) => method.id === order.payment);
   switch (status) {
     case "created":
-      if (!advance) return `Hi ${name}, thank you for your ${site.name} order ${order.id}. The total is ${formatPrice(order.totals.total)}${order.payment === "cod" ? ", payable in cash when it arrives" : ""}. Please reply YES to confirm your order and delivery address: ${order.customer?.address || ""}, ${order.customer?.city || ""}.`;
+      if (!advance) return `Hi ${name}, thank you for your ${site.name} order ${order.id}. The total is ${formatPrice(order.totals.total)}${order.payment === "cod" ? ", payable in cash when it arrives" : ""}.${pending ? ` Delivery to ${order.customer?.city || "your city"} is charged separately and we will tell you the amount here before we send your order.` : ""} Please reply YES to confirm your order and delivery address: ${order.customer?.address || ""}, ${order.customer?.city || ""}.`;
       return `Hi ${name}, thank you for your ${site.name} order ${order.id}. To confirm it, please send the advance of ${formatPrice(advance)} by ${paymentLabel(order.payment)}${account?.accountNumber ? ` to ${[account.bank, account.accountTitle, account.accountNumber].filter(Boolean).join(", ")}` : ""} and share the receipt here.${balance > 0 ? ` The remaining ${formatPrice(balance)} is paid on delivery.` : ""}`;
     case "confirmed":
       if (!advance) return `Hi ${name}, your ${site.name} order ${order.id} is confirmed and we are packing it now. Track it here: ${track}`;
@@ -117,9 +120,9 @@ function customerMessage(order, status, tracking, courier) {
     case "packed":
       return `Hi ${name}, your ${site.name} order ${order.id} is packed and will be handed to the courier today.`;
     case "shipped":
-      return `Hi ${name}, your ${site.name} order ${order.id} has shipped${courier ? ` with ${courier}` : ""}${tracking ? `. Tracking number: ${tracking}` : ""}.${owes ? ` ${formatPrice(balance)} is payable to the courier on delivery.` : ""} Track it here: ${track}`;
+      return `Hi ${name}, your ${site.name} order ${order.id} has shipped${courier ? ` with ${courier}` : ""}${tracking ? `. Tracking number: ${tracking}` : ""}.${owes ? ` ${due} is payable to the courier on delivery.` : ""} Track it here: ${track}`;
     case "out_for_delivery":
-      return `Hi ${name}, your ${site.name} order ${order.id} is out for delivery today.${owes ? ` Please keep ${formatPrice(balance)} ready for the courier.` : ""}`;
+      return `Hi ${name}, your ${site.name} order ${order.id} is out for delivery today.${owes ? ` Please keep ${due} ready for the courier.` : ""}`;
     case "delivered":
       return `Hi ${name}, your ${site.name} order ${order.id} was delivered. We hope you love it! A quick review on the product page would mean a lot.`;
     case "cancelled":
@@ -225,7 +228,7 @@ function OrderDrawer({ row, onClose, onChanged }) {
           <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1.5 text-[14px] text-navy">
             <dt className="text-ink">Payment method</dt><dd className="font-semibold">{paymentLabel(order.payment)}</dd>
             {advance > 0 && (<><dt className="text-ink">Advance{percent ? ` (${percent}%)` : ""}</dt><dd className="font-semibold">{formatPrice(advance)}</dd></>)}
-            <dt className="text-ink">To collect on delivery</dt><dd className="font-semibold">{paidInFull ? "Paid in full" : formatPrice(balance)}</dd>
+            <dt className="text-ink">To collect on delivery</dt><dd className="font-semibold">{paidInFull ? "Paid in full" : formatPrice(balance)}{order.totals.delivery === "pending" ? " + delivery" : ""}</dd>
             <dt className="text-ink">Order total</dt><dd className="font-bold">{formatPrice(order.totals.total)}</dd>
           </dl>
           <div className="mt-4 flex flex-wrap items-center gap-3">

@@ -16,7 +16,7 @@ export const faqs = [
     category: "Orders & Delivery",
     items: [
       { question: "How long does delivery take?", answer: "Orders confirmed before 2pm are dispatched the same day, otherwise the next working day. Karachi deliveries arrive the next business day. Lahore, Islamabad and other major cities take 2 to 3 business days; remote areas can take up to 5." },
-      { question: "How much is delivery?", answer: "Delivery is free on orders over {freeOver}. Below that, a flat {fee} applies anywhere in Pakistan, however many departments you order from." },
+      { question: "How much is delivery?", answer: "Delivery is {fee} anywhere in Karachi, however many items you order. Out of Karachi, we will tell you the delivery charges when you share your address. We message or call you before we send your parcel." },
       { question: "Can I track my order?", answer: "Yes. Enter your order number and phone number on the Tracking page to see the payment status, the courier, the tracking number and the latest update." },
       { question: "Can I change or cancel my order?", answer: "You can change or cancel an order any time before it is dispatched. Message us on WhatsApp with your order number." },
     ],

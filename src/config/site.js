@@ -34,7 +34,7 @@ export const site = {
   social: { instagram: "", facebook: "", tiktok: "", youtube: "", whatsapp: "" },
 
   shipping: {
-    freeShippingThreshold: 7000,
+    /* Karachi only; for other cities the customer is told the charge after ordering. */
     standardFee: 250,
     estimatedDays: "2 to 4 business days",
     expressCities: ["Karachi"],

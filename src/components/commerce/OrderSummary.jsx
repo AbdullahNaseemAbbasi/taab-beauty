@@ -136,10 +136,15 @@ export default function OrderSummary({ lines, totals, coupon, advance, showItems
         )}
         <div className="flex justify-between">
           <dt className="text-ink">Delivery</dt>
-          <dd className="font-semibold text-navy">{totals.shipping === 0 ? "Free" : formatPrice(totals.shipping)}</dd>
+          <dd className="text-right font-semibold text-navy">{totals.shipping > 0 ? formatPrice(totals.shipping) : totals.delivery === "pending" ? "We will tell you" : totals.delivery === "unknown" ? `${formatPrice(settings.shipping.shippingFee)} in Karachi` : "Free"}</dd>
         </div>
+        {(totals.delivery === "pending" || totals.delivery === "unknown") && (
+          <p className="text-[12px] text-ink">
+            {totals.delivery === "pending" ? "Out of Karachi: we will check your address and tell you the delivery charges before we send your order." : "Out of Karachi: we will tell you the delivery charges when you share your address."}
+          </p>
+        )}
         <div className="flex justify-between border-t border-line pt-3 text-[16px]">
-          <dt className="font-semibold text-navy">Total to pay</dt>
+          <dt className="font-semibold text-navy">{totals.delivery === "pending" || totals.delivery === "unknown" ? "Total without delivery" : "Total to pay"}</dt>
           <dd className="font-display text-[22px] font-extrabold text-navy">{formatPrice(totals.total)}</dd>
         </div>
         {totals.total > 0 && <PaymentSplitRows plan={{ ...plan, percent }} />}

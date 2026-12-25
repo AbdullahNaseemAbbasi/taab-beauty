@@ -12,7 +12,7 @@ import { site, availablePaymentMethods } from "../config/site.js";
 import { cityProvince } from "../data/misc.js";
 import { placeOrder, saveCheckout, cachedCreatorOffer } from "../api/orders.js";
 import { isLive } from "../api/client.js";
-import { hydrateOrder, couponApplies } from "../lib/cart.js";
+import { hydrateOrder, couponApplies, computeTotals } from "../lib/cart.js";
 import { estimateDelivery, formatDeliveryRange } from "../lib/shipping.js";
 import { getAttribution, attributionForOrder } from "../analytics/attribution.js";
 import DispatchCountdown from "../components/commerce/DispatchCountdown.jsx";
@@ -92,9 +92,12 @@ export default function CheckoutPage() {
 
   /* Only methods that are switched on and have an account to pay into (set in Admin → Settings). */
   const enabledMethods = availablePaymentMethods();
-  const plan = { ...paymentPlan(cart.totals.total, null), percent: settings.payments.advancePercent };
   const auth = useAuth();
   const [form, setForm] = useState(() => ({ name: "", phone: "", email: "", address: "", city: "", province: "", postalCode: "", instructions: "", notes: "", payment: "", ...loadSavedCustomer() }));
+  /* The delivery charge depends on the city typed below. */
+  const totals = computeTotals(cart.lines, cart.coupon, settings.shipping, form.city);
+  const extra = totals.delivery === "pending" || totals.delivery === "unknown" ? " + delivery" : "";
+  const plan = { ...paymentPlan(totals.total, null), percent: settings.payments.advancePercent };
   /* A method remembered from an earlier visit may have been switched off since. */
   const payment = enabledMethods.some((method) => method.id === form.payment) ? form.payment : enabledMethods[0]?.id || "";
   const [errors, setErrors] = useState({});
@@ -325,6 +328,9 @@ export default function CheckoutPage() {
                   {delivery.express ? `${city}: ${site.shipping.expressDays.toLowerCase()} delivery.` : `Delivery to ${city}.`} Expected <strong>{formatDeliveryRange(delivery)}</strong>.
                 </p>
               )}
+              {city && (
+                <p>{totals.delivery === "pending" ? `Delivery to ${city}: we will check your address and tell you the delivery charges on WhatsApp or by phone before we send your order.` : totals.delivery === "fee" ? `Delivery charge in Karachi: ${formatPrice(totals.shipping)}.` : ""}</p>
+              )}
               <DispatchCountdown />
             </div>
           </fieldset>
@@ -352,7 +358,7 @@ export default function CheckoutPage() {
                   <div className="mt-4 rounded-xl bg-tint p-4">
                     <AccountDetails methodId={payment} />
                     <p className="mt-3 text-[13px] text-ink">
-                      Place the order first, then send {formatPrice(cash ? cart.totals.total : plan.advance)} and share the receipt {site.contact.whatsapp ? "on WhatsApp" : "through the Contact page"} with your order number. The details are repeated on the next page.
+                      Place the order first, then send {formatPrice(cash ? totals.total : plan.advance)} and share the receipt {site.contact.whatsapp ? "on WhatsApp" : "through the Contact page"} with your order number. The details are repeated on the next page.
                     </p>
                   </div>
                 )}
@@ -366,11 +372,11 @@ export default function CheckoutPage() {
         </div>
 
         <div className="lg:sticky lg:top-24">
-          <OrderSummary lines={cart.lines} totals={cart.totals} coupon={cart.coupon} />
+          <OrderSummary lines={cart.lines} totals={totals} coupon={cart.coupon} />
           <Button type="submit" variant="navy" arrow className="mt-4 w-full" disabled={submitting || !payment}>
-            {submitting ? "Placing order…" : cash ? `Place order · ${formatPrice(cart.totals.total)}` : `Place order · pay ${formatPrice(plan.advance)} advance`}
+            {submitting ? "Placing order…" : cash ? `Place order · ${formatPrice(totals.total)}${extra}` : `Place order · pay ${formatPrice(plan.advance)} advance`}
           </Button>
-          {payment === "cod" && <p className="mt-3 text-center text-[14px] font-semibold text-navy">You pay {formatPrice(cart.totals.total)} in cash on delivery.</p>}
+          {payment === "cod" && <p className="mt-3 text-center text-[14px] font-semibold text-navy">You pay {formatPrice(totals.total)}{extra ? " plus the delivery charge" : ""} in cash on delivery.</p>}
           <p className="mt-3 flex items-start gap-2 text-[12px] text-ink">
             <ShieldIcon className="mt-0.5 size-4 shrink-0 text-teal" />
             <span>

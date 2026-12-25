@@ -19,6 +19,7 @@ import { fetchProductBySlug } from "../api/catalog.js";
 import { isLive } from "../api/client.js";
 import { site } from "../config/site.js";
 import { formatPrice, packLabel } from "../lib/format.js";
+import { deliveryChargeText } from "../lib/storeText.js";
 import { img } from "../lib/images.js";
 import { variantStock, variantImageIndex, relatedProducts, reviewsForProduct } from "../lib/catalog.js";
 import { MAX_LINE_QUANTITY } from "../lib/cart.js";
@@ -91,7 +92,6 @@ export default function ProductPage() {
   const group = product ? groupOf(product) : null;
   const crumbs = product ? [{ label: "Shop", to: "/shop" }, ...[department, group].filter(Boolean).map((entry) => ({ label: entry.name, to: entry.path })), { label: product.name, to: `/product/${product.slug}` }] : [];
   const cash = settings.payments.advancePercent <= 0;
-  const threshold = formatPrice(settings.shipping.freeShippingThreshold);
 
   /* An unknown slug renders NotFoundPage; this page's tags run after the child's, so they must say noindex too. */
   useSeo(
@@ -189,7 +189,7 @@ export default function ProductPage() {
       title: "Shipping & returns",
       content: (
         <p>
-          {cash ? "Cash on Delivery available. Orders confirmed before 2pm are dispatched the same day." : "Dispatched the same day when the advance arrives before 2pm."} {settings.shipping.estimatedDays} across Pakistan, next business day in {site.shipping.expressCities.join(", ")}. Free delivery over {threshold}.{" "}
+          {cash ? "Cash on Delivery available. Orders confirmed before 2pm are dispatched the same day." : "Dispatched the same day when the advance arrives before 2pm."} {settings.shipping.estimatedDays} across Pakistan, next business day in {site.shipping.expressCities.join(", ")}. {deliveryChargeText(settings)}{" "}
           {isBeauty ? "Unopened products can be returned within 7 days." : "Unused items in their original packaging can be returned within 7 days, and anything that arrives faulty is replaced."}
         </p>
       ),
@@ -275,7 +275,7 @@ export default function ProductPage() {
           <p className="mt-6 text-[16px] leading-[1.7] text-ink">{product.description}</p>
 
           <ul className="mt-6 grid gap-3 rounded-2xl bg-tint p-4 text-[13px] text-navy sm:grid-cols-3">
-            <li className="flex items-center gap-2"><TruckIcon className="size-5 shrink-0 text-teal" /> {settings.shipping.estimatedDays}, free over {threshold}</li>
+            <li className="flex items-center gap-2"><TruckIcon className="size-5 shrink-0 text-teal" /> {settings.shipping.estimatedDays}, {formatPrice(settings.shipping.shippingFee)} in Karachi</li>
             <li className="flex items-center gap-2"><ShieldIcon className="size-5 shrink-0 text-teal" /> {product.warranty ? "Checked, with warranty" : "Checked before dispatch"}</li>
             <li className="flex items-center gap-2"><RefreshIcon className="size-5 shrink-0 text-teal" /> 7-day easy returns</li>
           </ul>

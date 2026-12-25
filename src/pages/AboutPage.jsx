@@ -30,7 +30,7 @@ export default function AboutPage() {
       : percent <= 0
         ? { value: "Cash on delivery", label: "Pay when your order arrives" }
         : { value: `${percent}% + ${100 - percent}%`, label: "Advance, then the rest on delivery" },
-    { value: formatPrice(settings.shipping.freeShippingThreshold), label: "Free delivery above this" },
+    { value: formatPrice(settings.shipping.shippingFee), label: "Delivery anywhere in Karachi" },
   ];
 
   return (

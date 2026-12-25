@@ -31,7 +31,8 @@ export function orderWhatsAppMessage(order) {
     "",
     items,
     "",
-    `Total: ${formatPrice(order.totals.total)}`,
+    `Total: ${formatPrice(order.totals.total)}${order.totals.delivery === "pending" ? " + delivery" : ""}`,
+    order.totals.delivery === "pending" ? `Please tell me the delivery charge for ${order.customer?.city || "my city"}.` : null,
     plan.advance > 0 ? `Advance sent: ${formatPrice(plan.advance)} by ${method} (receipt attached)` : order.payment === "cod" || order.paymentStatus === "paid" ? `Payment: ${method}` : `Paid online: ${formatPrice(order.totals.total)} by ${method} (receipt attached)`,
     plan.balance > 0 && plan.advance > 0 ? `Balance on delivery: ${formatPrice(plan.balance)}` : null,
     `Name: ${order.customer?.name || ""}`,
@@ -63,8 +64,8 @@ export function PaymentCard({ order, whatsapp, onShare }) {
           <p className="flex items-center gap-2 text-[14px] font-semibold">
             <CashIcon className="size-5 text-teal" /> Cash on Delivery
           </p>
-          <p className="mt-1 font-display text-[22px] font-extrabold sm:text-[26px]">Pay {formatPrice(order.totals.total)} when your order arrives</p>
-          <p className="mt-1 text-[14px] text-ink">{order.totals.shipping > 0 ? `This includes the ${formatPrice(order.totals.shipping)} delivery charge.` : "Delivery is free on this order."} Nothing to pay now. Please keep the amount ready for the courier.</p>
+          <p className="mt-1 font-display text-[22px] font-extrabold sm:text-[26px]">Pay {formatPrice(order.totals.total)}{order.totals.delivery === "pending" ? " + delivery" : ""} when your order arrives</p>
+          <p className="mt-1 text-[14px] text-ink">{order.totals.shipping > 0 ? `This includes the ${formatPrice(order.totals.shipping)} delivery charge.` : order.totals.delivery === "pending" ? `The delivery charge for ${order.customer?.city || "your city"} is not included. We will tell you the amount on WhatsApp or by phone before we send your order.` : "Delivery is free on this order."} Nothing to pay now. Please keep the amount ready for the courier.</p>
           {/* The customer writes first, so the shop's WhatsApp greeting answers by itself and the chat is open for updates. */}
           {whatsapp && order.status === "created" && (
             <div className="print:hidden">
@@ -79,6 +80,7 @@ export function PaymentCard({ order, whatsapp, onShare }) {
     return (
       <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
         <p className="font-display text-[20px] font-extrabold text-navy sm:text-[24px]">Send {formatPrice(order.totals.total)} to pay online</p>
+        {order.totals.delivery === "pending" && <p className="mt-1 text-[14px] text-ink">The delivery charge for {order.customer?.city || "your city"} is not included. We will tell you the amount before we send your order.</p>}
         <p className="mt-1 text-[14px] text-ink">If you change your mind, you can also pay the courier in cash when your order arrives.</p>
         <div className="mt-4 rounded-xl bg-tint p-4">
           <AccountDetails methodId={order.payment} />
@@ -144,7 +146,7 @@ function NextSteps({ order }) {
     {
       Icon: TruckIcon,
       title: `Delivered ${delivery.express ? "next business day" : "in a few days"}`,
-      text: plan.balance > 0 && order.paymentStatus !== "paid" ? `Pay ${plan.advance > 0 ? "the remaining " : ""}${formatPrice(plan.balance)} to the courier on delivery.` : `Expected ${formatDeliveryRange(delivery)}.`,
+      text: plan.balance > 0 && order.paymentStatus !== "paid" ? `Pay ${plan.advance > 0 ? "the remaining " : ""}${formatPrice(plan.balance)}${order.totals.delivery === "pending" ? " plus the delivery charge" : ""} to the courier on delivery.` : `Expected ${formatDeliveryRange(delivery)}.`,
     },
   ];
   return (

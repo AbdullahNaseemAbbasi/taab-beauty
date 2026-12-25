@@ -8,7 +8,6 @@ import { site, applyStoreSettings } from "../config/site.js";
 function buildSettings(shipping = {}) {
   return {
     shipping: {
-      freeShippingThreshold: shipping.free_shipping_threshold ?? site.shipping.freeShippingThreshold,
       shippingFee: shipping.shipping_fee ?? site.shipping.standardFee,
       estimatedDays: shipping.estimated_days ?? site.shipping.estimatedDays,
     },

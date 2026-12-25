@@ -8,11 +8,11 @@ import { EVENTS } from "../../analytics/events.js";
 /* The line is set in Admin → Settings; when it is empty it is built from the delivery and advance settings. */
 export function announcementText(settings) {
   if (settings.contact.announcement) return settings.contact.announcement;
-  const threshold = formatPrice(settings.shipping.freeShippingThreshold).replace(" ", "\u00a0"); // keeps "Rs. 7,000" on one line
+  const fee = formatPrice(settings.shipping.shippingFee).replace(" ", "\u00a0"); // keeps "Rs. 250" on one line
   const percent = settings.payments.advancePercent;
-  if (percent <= 0) return `Cash on Delivery · Free delivery over ${threshold}`;
+  if (percent <= 0) return `Cash on Delivery · Karachi delivery ${fee}`;
   const payment = percent >= 100 ? "Pay in advance to confirm your order." : `Pay ${percent}% in advance, the rest on delivery.`;
-  return `Free delivery on orders over ${threshold}. ${payment}`;
+  return `Karachi delivery ${fee}. ${payment}`;
 }
 
 export default function AnnouncementBar() {

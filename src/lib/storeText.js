@@ -26,7 +26,6 @@ export function storeTextValues(settings) {
     advancePercent: `${advance}%`,
     balancePercent: `${Math.max(100 - advance, 0)}%`,
     holdHours: `${settings.payments.holdHours ?? site.payments.holdHours} hours`,
-    freeOver: formatPrice(settings.shipping.freeShippingThreshold),
     fee: formatPrice(settings.shipping.shippingFee),
     deliveryTime: settings.shipping.estimatedDays,
     couriers: listWords(site.shipping.couriers),
@@ -37,6 +36,9 @@ export function storeTextValues(settings) {
     methods: onlinePaymentMethods().map((method) => method.label).join(", ") || "bank transfer",
   };
 }
+
+/* The delivery charge in one line, used wherever it is mentioned. */
+export const deliveryChargeText = (settings) => `Karachi: ${formatPrice(settings.shipping.shippingFee)} delivery. Out of Karachi: we will tell you the delivery charges when you share your address.`;
 
 export function fillText(text, values) {
   return String(text ?? "").replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);

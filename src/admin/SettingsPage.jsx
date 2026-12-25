@@ -48,18 +48,17 @@ function useSave(key, onSaved) {
 
 function ShippingForm({ initial, onSaved }) {
   const { busy, save } = useSave("shipping", onSaved);
-  const [form, setForm] = useState({ free_shipping_threshold: initial?.free_shipping_threshold ?? 7000, shipping_fee: initial?.shipping_fee ?? 250, estimated_days: initial?.estimated_days ?? "2 to 4 business days" });
+  const [form, setForm] = useState({ shipping_fee: initial?.shipping_fee ?? 250, estimated_days: initial?.estimated_days ?? "2 to 4 business days" });
   const submit = (event) => {
     event.preventDefault();
-    save({ ...initial, free_shipping_threshold: Math.round(Number(form.free_shipping_threshold) || 0), shipping_fee: Math.round(Number(form.shipping_fee) || 0), estimated_days: form.estimated_days.trim() }, "Delivery settings saved.");
+    save({ ...initial, shipping_fee: Math.round(Number(form.shipping_fee) || 0), estimated_days: form.estimated_days.trim() }, "Delivery settings saved.");
   };
   return (
     <Card title="Delivery">
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-3">
-        <Field label="Free delivery over (Rs.)"><Input type="number" min="0" value={form.free_shipping_threshold} onChange={(event) => setForm({ ...form, free_shipping_threshold: event.target.value })} /></Field>
-        <Field label="Delivery fee (Rs.)"><Input type="number" min="0" value={form.shipping_fee} onChange={(event) => setForm({ ...form, shipping_fee: event.target.value })} /></Field>
+      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+        <Field label="Delivery fee in Karachi (Rs.)" hint="Other cities: you tell the customer the charge."><Input type="number" min="0" value={form.shipping_fee} onChange={(event) => setForm({ ...form, shipping_fee: event.target.value })} /></Field>
         <Field label="Delivery time shown"><Input value={form.estimated_days} onChange={(event) => setForm({ ...form, estimated_days: event.target.value })} /></Field>
-        <div className="sm:col-span-3"><Button type="submit" variant="navy" size="sm" disabled={busy}>{busy ? "Saving…" : "Save delivery settings"}</Button></div>
+        <div className="sm:col-span-2"><Button type="submit" variant="navy" size="sm" disabled={busy}>{busy ? "Saving…" : "Save delivery settings"}</Button></div>
       </form>
     </Card>
   );

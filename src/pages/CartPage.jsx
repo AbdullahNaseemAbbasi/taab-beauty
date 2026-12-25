@@ -6,7 +6,7 @@ import { BagIcon } from "../components/ui/Icons.jsx";
 import { PageHeader, Section } from "../components/sections/Sections.jsx";
 import CartItem from "../components/commerce/CartItem.jsx";
 import OrderSummary from "../components/commerce/OrderSummary.jsx";
-import FreeShippingBar from "../components/commerce/FreeShippingBar.jsx";
+import DeliveryNote from "../components/commerce/DeliveryNote.jsx";
 import { ProductCarousel } from "../components/product/ProductGrid.jsx";
 import { useCatalog } from "../catalog/CatalogProvider.jsx";
 import { useStore } from "../store/StoreProvider.jsx";
@@ -37,7 +37,7 @@ export default function CartPage() {
         ) : (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
             <div>
-              <FreeShippingBar remaining={cart.totals.freeShippingRemaining} />
+              <DeliveryNote />
               <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-white px-4 sm:px-5">
                 {cart.lines.map((line) => (
                   <CartItem key={line.key} line={line} />

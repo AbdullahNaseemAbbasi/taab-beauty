@@ -1,6 +1,6 @@
 NAZ & CO · SOCIAL MEDIA PROFILE TEXT
 Copy each block into the matching field. Character limits are in brackets.
-If the advance percentage, free-delivery amount or website address changes, update the lines that mention them.
+If the advance percentage, delivery charge or website address changes, update the lines that mention them.
 
 Website:   https://nazandco.netlify.app
 WhatsApp:  +92 316 7381889
@@ -70,7 +70,7 @@ Online store from Karachi for clothing, beauty and appliances, delivered across 
 Details / About:
 Naz & CO is an online store from Karachi for clothing, beauty products and home appliances, with delivery across Pakistan.
 
-How to order: choose your items on our website or send us a message on WhatsApp. To confirm an order you pay 50% in advance by bank transfer, Easypaisa, JazzCash, NayaPay or SadaPay, and the rest when your parcel arrives. Delivery is free on orders over Rs. 7,000.
+How to order: choose your items on our website or send us a message on WhatsApp. To confirm an order you pay 50% in advance by bank transfer, Easypaisa, JazzCash, NayaPay or SadaPay, and the rest when your parcel arrives. Delivery is Rs. 250 in Karachi. Out of Karachi, we will tell you the delivery charges when you share your address.
 
 You can track any order on our website with your order number and phone number.
 
@@ -93,7 +93,7 @@ About (139):
 Online store from Karachi. Clothing, beauty and appliances, delivered across Pakistan.
 
 Business description (512):
-Naz & CO is an online store from Karachi selling clothing, beauty products and home appliances, with delivery across Pakistan. Order on our website or message us here. To confirm an order you pay 50% in advance by bank transfer, Easypaisa, JazzCash, NayaPay or SadaPay, and the rest when your parcel arrives. Free delivery on orders over Rs. 7,000. Track any order on our website with your order number and phone number.
+Naz & CO is an online store from Karachi selling clothing, beauty products and home appliances, with delivery across Pakistan. Order on our website or message us here. To confirm an order you pay 50% in advance by bank transfer, Easypaisa, JazzCash, NayaPay or SadaPay, and the rest when your parcel arrives. Delivery is Rs. 250 in Karachi. Out of Karachi, we will tell you the delivery charges when you share your address. Track any order on our website with your order number and phone number.
 
 Business hours:
 Monday to Saturday, 10:00 to 20:00. Sunday closed.
@@ -120,7 +120,7 @@ Quick reply, shortcut /track:
 You can follow your order at nazandco.netlify.app/track-order with your order number and the phone number you ordered with.
 
 Quick reply, shortcut /delivery:
-We deliver across Pakistan. Delivery is free on orders over Rs. 7,000. Orders are dispatched once the advance is confirmed.
+We deliver across Pakistan. Delivery is Rs. 250 in Karachi. Out of Karachi, we will tell you the delivery charges when you share your address. Orders are dispatched once the advance is confirmed.
 
 
 ==================================================================
@@ -181,6 +181,6 @@ How to order:
 2. Pay 50% in advance by bank transfer, Easypaisa, JazzCash, NayaPay or SadaPay
 3. Pay the rest when your parcel arrives
 
-Free delivery on orders over Rs. 7,000.
+Delivery is Rs. 250 in Karachi. Out of Karachi, we will tell you the delivery charges when you share your address.
 
 #NazAndCo #OnlineShoppingPakistan #Karachi #Clothing #Beauty #HomeAppliances
