@@ -9,7 +9,7 @@ import { ecommerce } from "../../analytics/ecommerce.js";
 
 export default function MobileMenu() {
   const { ui, setUI } = useStore();
-  const { departments, collections, products } = useCatalog();
+  const { departments, collections, products, bundles } = useCatalog();
   const close = () => setUI({ menuOpen: false });
 
   return (
@@ -20,6 +20,11 @@ export default function MobileMenu() {
             <Link to="/shop" onClick={close} className="block px-3 py-3.5 text-[16px] font-semibold text-navy">
               All Products
             </Link>
+            {bundles.length > 0 && (
+              <Link to="/deals" onClick={close} className="block px-3 py-3.5 text-[16px] font-semibold text-coral">
+                Deals
+              </Link>
+            )}
             {departments.map((department) => (
               <details key={department.id} className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-3.5 text-[16px] font-semibold text-navy [&::-webkit-details-marker]:hidden">

@@ -37,7 +37,7 @@ export function MobileSearchBar() {
 
 export default function Header() {
   const { cart, wishlist, setUI } = useStore();
-  const { departments } = useCatalog();
+  const { departments, bundles } = useCatalog();
   const [megaOpen, setMegaOpen] = useState(false);
   const whatsapp = whatsappLink(`Hi ${site.name}, I need some help.`);
 
@@ -72,6 +72,11 @@ export default function Header() {
               {department.name}
             </NavLink>
           ))}
+          {bundles.length > 0 && (
+            <NavLink to="/deals" className={linkClass} onFocus={() => setMegaOpen(false)}>
+              Deals
+            </NavLink>
+          )}
           <NavLink to="/new-arrivals" className={linkClass} onFocus={() => setMegaOpen(false)}>
             New In
           </NavLink>

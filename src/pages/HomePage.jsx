@@ -5,6 +5,7 @@ import Button from "../components/ui/Button.jsx";
 import { WhatsAppIcon } from "../components/ui/Icons.jsx";
 import { whatsappLink } from "../components/layout/WhatsAppButton.jsx";
 import { ProductGrid, ProductCarousel } from "../components/product/ProductGrid.jsx";
+import DealGrid, { availableDeals } from "../components/product/DealGrid.jsx";
 import { Section, HeroCarousel, TrustSignals, CategoryCollage, DepartmentGrid, BrandStrip, Testimonials, InstagramFeed } from "../components/sections/Sections.jsx";
 import { images } from "../data/images.js";
 import { site } from "../config/site.js";
@@ -22,7 +23,8 @@ function listNames(names) {
 export default function HomePage() {
   useSeo({ path: "/", jsonLd: [organizationSchema(), websiteSchema()] });
   const { recent } = useStore();
-  const { products, brands, departments, departmentOf, settings } = useCatalog();
+  const { products, bundles, brands, departments, departmentOf, settings } = useCatalog();
+  const deals = availableDeals(bundles).slice(0, 8);
   const percent = settings.payments.advancePercent;
   const names = departments.map((department) => department.name);
   const order = departments.map((department) => department.id);
@@ -79,6 +81,12 @@ export default function HomePage() {
             <DepartmentGrid />
           </div>
         </section>
+      )}
+
+      {deals.length > 0 && (
+        <Section eyebrow="Bundle deals" title="Makeup deals." action={{ label: "View all deals", to: "/deals" }} align="left" bg="tint">
+          <DealGrid deals={deals} listName="home_deals" />
+        </Section>
       )}
 
       <HeroCarousel slides={slides} />

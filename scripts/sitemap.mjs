@@ -62,6 +62,7 @@ const entries = [
   ["/", "daily", 1.0],
   ["/shop", "daily", 0.9],
   ...catalogue.sections.map((path) => [path, "weekly", 0.8]),
+  ["/deals", "weekly", 0.8],
   ["/new-arrivals", "weekly", 0.7],
   ...(catalogue.bestSellers ? [["/best-sellers", "weekly", 0.7]] : []),
   ...catalogue.products.map((product) => [`/product/${product.slug}`, "weekly", 0.7, product.lastmod]),
